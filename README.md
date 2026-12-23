@@ -471,15 +471,16 @@ multi-agent pipeline (Coordinator → Worker → Critic → Synthesis) where eac
 
 Flow:
 1. **Hard stop** if no `graphify-out/graph.json` — run `/forge-contextmap` first
-2. **Clarify only if ambiguous** — asks about scope/criteria only for a genuinely unclear request; otherwise states its assumptions and runs hands-off
-3. **Branch** — creates `feature/<slug>` and works there
-4. **Decompose** the task into subtasks (goal, success criterion, dependencies, gate set). Run with no arguments and it picks the next eligible task from the engineering plan — dependency-aware — and uses that task's own acceptance criteria as the success criteria. Under the `codex` subcommand this step becomes a two-agent **planning council** (below)
-5. **Graph slice per subtask** — reads `graph.json`, walks the touched nodes' neighborhood (falling back to their community only when that comes back nearly empty), and hands the worker a ranked, capped file list plus the *paths* of the matching `doc/*` files (plus the universal docs: architecture, structure, standards, and the PRD as scope guard). Paths, not pasted text — the worker reads them itself. UI subtasks get `design-brief.md` + `app-flow.md`; data/API subtasks get `backend-schema.md` when it exists
-6. **Dispatch workers** — 2+ independent subtasks each run in an isolated **git worktree** (real parallelism, overlapping edits surface as a visible merge conflict); lone/dependent subtasks run single-tree. The backend is a Claude subagent by default, or `codex exec` under the `codex` subcommand (below)
-7. **CI gates** — adaptive and honest: lint, tests, coverage, dependency-vuln, secrets (hard block), SAST, over-engineering. Runs what your project has, skips + *honestly reports* what it doesn't — never a fake green check
-8. **Bounded review loop** — spec (against the PRD feature the task `Builds:`), then quality, then an over-engineering pass, then **design compliance** on UI subtasks (every color/font/spacing in the diff must come from `design-brief.md` tokens — ad-hoc hex values fail review); max 3 iterations per subtask
-9. **Commit per subtask** on the branch once its gates pass
-10. **Synthesize** — clean summary, updates `progress.txt` / `changelog.txt`, ticks the task, and writes `doc/release-readiness.md` (the CD steps it can't run locally: deploy, canary, monitoring, rollback, DAST)
+2. **Clarify only if ambiguous** — asks about scope/criteria only for a genuinely unclear request; otherwise states its assumptions in the plan
+3. **Decompose** the task into subtasks (goal, success criterion, dependencies, gate set). Run with no arguments and it picks the next eligible task from the engineering plan — dependency-aware — and uses that task's own acceptance criteria as the success criteria. Under the `codex` subcommand this step becomes a two-agent **planning council** (below)
+4. **Stop for your approval** — prints the plan and waits, on every run. Say go, or say what to change and it shows you the revised plan. No branch and no code until you approve
+5. **Branch** — creates `feature/<slug>` and works there, hands-off from here
+6. **Graph slice per subtask** — reads `graph.json`, walks the touched nodes' neighborhood (falling back to their community only when that comes back nearly empty), and hands the worker a ranked, capped file list plus the *paths* of the matching `doc/*` files (plus the universal docs: architecture, structure, standards, and the PRD as scope guard). Paths, not pasted text — the worker reads them itself. UI subtasks get `design-brief.md` + `app-flow.md`; data/API subtasks get `backend-schema.md` when it exists
+7. **Dispatch workers** — 2+ independent subtasks each run in an isolated **git worktree** (real parallelism, overlapping edits surface as a visible merge conflict); lone/dependent subtasks run single-tree. The backend is a Claude subagent by default, or `codex exec` under the `codex` subcommand (below)
+8. **CI gates** — adaptive and honest: lint, tests, coverage, dependency-vuln, secrets (hard block), SAST, over-engineering. Runs what your project has, skips + *honestly reports* what it doesn't — never a fake green check
+9. **Bounded review loop** — spec (against the PRD feature the task `Builds:`), then quality, then an over-engineering pass, then **design compliance** on UI subtasks (every color/font/spacing in the diff must come from `design-brief.md` tokens — ad-hoc hex values fail review); max 3 iterations per subtask
+10. **Commit per subtask** on the branch once its gates pass
+11. **Synthesize** — clean summary, updates `progress.txt` / `changelog.txt`, ticks the task, and writes `doc/release-readiness.md` (the CD steps it can't run locally: deploy, canary, monitoring, rollback, DAST)
 
 **This command commits** — a feature branch with per-subtask commits. It never tags and never merges
 to `main`; **you own the release and the merge**, and `/forge-merge` is the command that carries it
@@ -510,9 +511,9 @@ judgment and does the implementation. Two things change:
   3. **Claude decides**, folding in or rejecting each finding against live repository evidence and
      saying where it kept its own slice over Codex's.
 
-  `verified`, or `flawed` with every finding folded in, runs on hands-off. Anything Claude did **not**
-  fold in — including an objection it rejected with evidence — makes the run **print Codex's objection
-  and its risk and ask you before executing**: with only one call, nothing re-checked that rejection.
+  The run then stops for your approval, as every run does. Anything Claude did **not** fold in —
+  including an objection it rejected with evidence — is **printed beside the plan with Codex's
+  objection and its risk**: with only one call, nothing re-checked that rejection.
   It never claims a consensus it didn't reach. The existing review loop catches bad *code*; this
   catches a bad *plan*, while fixing it is still cheap.
 - **Phase 4 dispatches `codex exec`** with the same graph-sliced payload a Claude worker would get.
@@ -711,9 +712,12 @@ bare branch name and defaults to the branch you're on.
 
 ### When it stops vs. runs hands-off
 
-The pipeline is autonomous by design — it prints its decomposition and keeps going rather than
-asking for approval at every step. It interrupts you in exactly these cases:
+`/forge-orchestrate` asks for one approval, on the plan, and is autonomous after that — it doesn't
+ask again at every step. It interrupts you in exactly these cases:
 
+- **The plan is ready** — every `/forge-orchestrate` run prints its decomposition and waits for your
+  go before it creates a branch or touches code. Under plan mode, approving the plan is that go; it
+  asks again only if the `codex` council then changes the plan or leaves something unresolved.
 - **No `graphify-out/graph.json`** — `/forge-orchestrate` and `/forge-audit` hard-stop and tell you
   to run `/forge-contextmap`. They never auto-run it, and never rebuild the graph themselves.
   `/forge-diagnose` doesn't stop — it greps instead.
@@ -734,9 +738,9 @@ asking for approval at every step. It interrupts you in exactly these cases:
   `~/.codex/config.toml`.
 - **The `codex` planning council ends unresolved** — a finding Claude didn't fold into the plan
   (rejecting it with evidence still counts, since nothing re-checks that rejection), or a call that
-  returned nothing usable. Claude finalizes the plan either way, then prints Codex's objection and
-  its risk and asks before executing. Never a 2nd planning call, and never a run that claims
-  consensus it didn't reach. A council whose findings all landed doesn't stop at all.
+  returned nothing usable. Claude finalizes the plan either way, and the approval stop shows Codex's
+  objection and its risk beside it. Never a 2nd planning call, and never a run that claims consensus
+  it didn't reach.
 
 And two things it never does, regardless: **tag a release**, or **merge to `main`**. It leaves you
 on the feature branch. You own the merge.

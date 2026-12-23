@@ -196,8 +196,8 @@ survive the collapse, and neither is recoverable inside a single call:
 1. **Nothing verifies the revision.** A separate round used to re-check each finding against the
    rewritten subtask, precisely so that a synthesis asserting "I fixed that" could not suppress the
    check on it. With one call, every finding Claude incorporates is unverified by Codex. The
-   approval policy below is what compensates: incorporation is the only thing that closes a finding
-   hands-off, and anything else stops for the user.
+   approval stop below is what compensates: the user sees the final plan before anything runs, with
+   every finding that was not incorporated shown beside it.
 2. **The counter-proposal is anchored.** Codex sees Claude's decomposition before proposing, so its
    cut is a reaction to Claude's framing rather than an independent read of the task. Read
    `subtasks[]` as a second opinion on the *shape* of the work, not as an unanchored one, and do not
@@ -413,18 +413,17 @@ happens even when the verdict is `flawed`, because execution can still proceed a
 unordered, and only after it has been mapped onto Claude's subtask numbers — it is returned against
 Codex's own cut, which may not share them.
 
-**Then apply the approval policy:**
+**Then stop for approval (SKILL.md 1c), in every case:**
 
-- `verified`, or `flawed` with **every** finding incorporated → continue hands-off. No approval stop.
-  This is the design's normal path.
+- `verified`, or `flawed` with **every** finding incorporated → print the final plan and wait.
 - **Any finding not incorporated**, or a degraded call → print the final plan, the outstanding
-  objection, and the concrete risk it names, then **stop and ask before executing**. Do not begin
-  execution on an objection the user has not seen.
+  objection, and the concrete risk it names, and wait. Do not begin execution on an objection the
+  user has not seen.
 
-**A rejection is an approval stop, even a well-evidenced one.** With no verifying round, a finding
+**A rejection is always shown, even a well-evidenced one.** With no verifying round, a finding
 Claude argued away has had no second opinion at all — the evidence requirement above is what makes
-the rejection reviewable, not what closes it. Incorporating a finding is the only thing that closes
-one hands-off, and a run that ended on a rejection is never described as consensus.
+the rejection reviewable, not what closes it. Only incorporating a finding lets it go unmentioned at
+the stop, and a run that ended on a rejection is never described as consensus.
 
 The approval stop is a **pause, not an abort**: keep this run's council artifacts (SKILL.md 6z), the
 user is expected to answer and continue.
