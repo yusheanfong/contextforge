@@ -64,9 +64,12 @@ so these commits CAN run in parallel — there is no shared index. Stage only th
 files (never `git add -A`):
 
 ```bash
-git -C ../<repo>-st<i> add [exact files this worker reported]
-git -C ../<repo>-st<i> commit -m "[concise subtask summary]"
+cd <worktree abs path> && git add [exact files this worker reported]
+cd <worktree abs path> && git commit -m "[concise subtask summary]"
 ```
+
+Never write it as `git -C <path> commit`. Many people have a setting that asks before `git commit`, and
+that form slips past it.
 
 End every commit message with:
 

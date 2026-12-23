@@ -487,6 +487,10 @@ git commit -m "[subtask summary]" -m "Co-Authored-By: Claude <noreply@anthropic.
 
 Never `git add -A`. If two subtasks changed the same file, commit them together.
 
+**A commit that is refused or needs approval** → the user's setting decides. Leave the files staged, give
+the exact command, and wait before starting a subtask that touches the same files. Never reach the
+commit another way.
+
 ### 5e. Try the app
 
 After the last subtask is committed, use the feature in the **test version** of the app, following
