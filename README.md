@@ -478,7 +478,7 @@ Flow:
 6. **Graph slice per subtask** — reads `graph.json`, walks the touched nodes' neighborhood (falling back to their community only when that comes back nearly empty), and hands the worker a ranked, capped file list plus the *paths* of the matching `doc/*` files (plus the universal docs: architecture, structure, standards, and the PRD as scope guard). Paths, not pasted text — the worker reads them itself. UI subtasks get `design-brief.md` + `app-flow.md`; data/API subtasks get `backend-schema.md` when it exists
 7. **Dispatch workers** — 2+ independent subtasks each run in an isolated **git worktree** (real parallelism, overlapping edits surface as a visible merge conflict); lone/dependent subtasks run single-tree. The backend is a Claude subagent by default, or `codex exec` under the `codex` subcommand (below)
 8. **CI gates** — adaptive and honest: lint, tests, coverage, dependency-vuln, secrets (hard block), SAST, over-engineering. Runs what your project has, skips + *honestly reports* what it doesn't — never a fake green check
-9. **Bounded review loop** — spec (against the PRD feature the task `Builds:`), then quality, then an over-engineering pass, then **design compliance** on UI subtasks (every color/font/spacing in the diff must come from `design-brief.md` tokens — ad-hoc hex values fail review); max 3 iterations per subtask
+9. **Bounded review loop** — spec (against the PRD feature the task `Builds:`), then quality, then an over-engineering pass, then **design compliance** on UI subtasks (every color/font/spacing in the diff must come from `design-brief.md` tokens — ad-hoc hex values fail review); stops when the same check fails twice
 10. **Commit per subtask** on the branch once its gates pass
 11. **Synthesize** — clean summary, updates `progress.txt` / `changelog.txt`, ticks the task, and writes `doc/release-readiness.md` (the CD steps it can't run locally: deploy, canary, monitoring, rollback, DAST)
 
@@ -733,7 +733,7 @@ ask again at every step. It interrupts you in exactly these cases:
   secret), exact match location surfaced, waits for you.
 - **No test runner detected** — warns loudly and asks once, because the success criterion can't be
   verified. Records `unverified — no test tooling` in the results either way. Never a fake green.
-- **A gate fails 3×** — stops and reports. Bounded loop, never infinite.
+- **The same check fails twice** — stops, explains, and asks. Bounded loop, never infinite.
 - **No Codex CLI** — the only `codex` preflight stop, and it happens before anything is written. A
   missing `project_doc_fallback_filenames` warns and continues because every dispatch names
   `CLAUDE.md` explicitly. If both `AGENTS.md` and `CLAUDE.md` exist, the preflight warns only when

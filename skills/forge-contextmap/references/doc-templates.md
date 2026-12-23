@@ -62,10 +62,9 @@ When Graphify runs for the first time (after code exists), run /forge-contextmap
 ## Coding Rules
 
 ### Think Before Coding
-State assumptions before acting. If uncertain, ask — don't guess.
-- Multiple interpretations → present them, don't silently pick one
+- Unclear, and a wrong guess is expensive (data loss, auth, payments, many files) → stop and ask
+- Unclear, but cheap to undo → state the assumption in one line and proceed
 - Simpler approach exists → say so and push back
-- Confused by a requirement → name what's confusing, stop, ask
 
 ### Simplicity First
 Write the minimum code that solves the stated problem. Nothing speculative.

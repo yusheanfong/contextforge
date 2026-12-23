@@ -248,11 +248,13 @@ follow-up one, not scattered.
 
 Initialize the global state object with these subtasks.
 
-Print the decomposition, then **stop for approval at 1c**. Under `[BACKEND] = codex` this print
-happens at 1b.4, once the plan is final:
+Print the plan, then **stop for approval at 1c**. Under `[BACKEND] = codex` this print happens at
+1b.4, once the plan is final. If the user's own `CLAUDE.md` sets a plan format, follow it:
 
 ```
 Plan for [TASK] (branch [BRANCH]):
+
+How it works: [plain words — what will change and why this way; explain a technical term in one line]
 
 Subtask 1: [goal]
   success: [criterion]   depends on: none   independent: yes   gates: lint,test,audit
@@ -260,8 +262,14 @@ Subtask 2: [goal]
   success: [criterion]   depends on: 1      independent: no    gates: lint,test
 ...
 
+Risks: [what could go wrong, worst first]
+
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
+Check question: [one question that shows whether the riskiest part was understood]
 ```
+
+"go" without an answer to the check question is still approval. If they answer and the answer is
+off, explain that part again before building.
 
 ### 1b. Planning council *(codex backend only — skip entirely when `[BACKEND] = claude`)*
 
@@ -766,8 +774,9 @@ Under `[BACKEND] = codex`, "resume" means `codex exec` with the session id — s
 `resume` subcommand, which rejects them) and the fallback for a session that cannot be resumed. It is
 never `SendMessage`. Resume the subtask's `agent_id` — the only session id this run stores.
 
-**Bounded loop: at most 3 iterations per subtask.** If still failing after 3, stop the loop and
-report it to the user — do not loop further.
+**Bounded loop: stop when the same check fails twice.** One failure gets one fix attempt. If that
+same check fails again, stop, explain what was tried, and ask the user — do not try a third time. If
+each round fails a *different* check, stop after 3 rounds in total.
 
 **Exception — secrets:** a secrets finding (5a gate 5) does NOT enter this loop. It hard-blocks the
 subtask immediately and waits for the user to remove the secret (see 5a). Retrying cannot fix it.
@@ -823,7 +832,17 @@ When all subtasks are complete:
    section to tick what the gates actually verified. Skip silently if the file does not exist.
 5. **Generate the CD release-readiness report** — read [`references/release-readiness.md`](references/release-readiness.md) and write
    `doc/release-readiness.md` as it specifies.
-6. Print the final report (under `[NO_COMMIT]`, replace the Branch/Commits block with
+6. **Commit the documents this phase wrote** — one final commit, so the branch ends clean. Without it
+   steps 2–5 leave uncommitted files behind and `/forge-merge` stops to ask about them. Skip under
+   `[NO_COMMIT]`. Stage only the files you wrote, by name; `git check-ignore -q <path>` exiting `0`
+   means the project ignores that file, so leave it out. If nothing is left to stage, make no commit.
+   ```bash
+   git add [exact doc files this phase wrote]
+   git commit -m "docs: record [TASK]"
+   ```
+   Then run `git status --porcelain`. Anything it still lists that this run created gets named in the
+   report.
+7. Print the final report (under `[NO_COMMIT]`, replace the Branch/Commits block with
    `Mode: --no-commit — changes left in working tree for you to review and commit`):
    ```
    ✅ /forge-orchestrate complete — [TASK]
@@ -838,12 +857,12 @@ When all subtasks are complete:
      ...
 
    CI gate results:
-     lint        pass
-     tests       [pass / unverified — no test tooling]
-     coverage    [pass / skipped — no coverage tooling]
-     dep-vuln    [pass / N findings]
-     secrets     pass
-     SAST        [pass / skipped — semgrep not installed]
+     lint        [pass / fail / skipped — reason]
+     tests       [N passed / fail / unverified — no test tooling]
+     coverage    [N% / skipped — reason]
+     dep-vuln    [clean / N findings / skipped — reason]
+     secrets     [clean, by gitleaks / clean, by pattern search only / skipped — reason]
+     SAST        [clean / N findings / skipped — reason]
      over-eng    [clean / N deleted]
 
    CD readiness: see doc/release-readiness.md (deploy/monitoring/rollback need your platform).
@@ -867,14 +886,14 @@ When all subtasks are complete:
    Add, for any subtask where Codex's `FILES CHANGED:` list disagreed with the git delta (§C5),
    an `unclaimed changes:` line naming those paths. Never suppress it — it is either build output
    the user should gitignore, or scope creep.
-7. Clean up — follow **6z** below.
+8. Clean up — follow **6z** below.
 
 ### 6z. Scratch cleanup — reachable from every exit, not only from a finished run
 
 Phase 6 used to be the only place this happened, so every early exit leaked scratch. Call this step
 from **all** of them: the C1.1 no-`codex`-binary stop, a model-unavailable stop, a plan declined at
 1c, a dirty-tree abort, the no-test-runner abort, a secrets hard block, a gate that failed
-3×, and the normal end of Phase 6.
+twice, and the normal end of Phase 6.
 
 **What to delete:** `graphify-out/.orchestrate_slice.py`, plus every `graphify-out/.orchestrate_*`
 scratch file **this run** created — payloads, snapshots, and under `[BACKEND] = codex` this run's
