@@ -33,7 +33,7 @@ git diff [BASE]...HEAD
 ```
 
 Under `[NO_COMMIT]`, use `git diff HEAD` plus the full text of new files. Never include ignored files.
-Note `git rev-parse HEAD` and `git status --porcelain` first.
+Note `git rev-parse HEAD`, `git status --porcelain` and `git diff HEAD | git hash-object --stdin` first.
 
 Send this brief. **Do not include your own opinion, the 5b verdicts, or findings already rejected**: a
 reviewer told what to think agrees.
@@ -41,7 +41,9 @@ reviewer told what to think agrees.
 ```
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not
 start other agents. The repository is at [absolute path], checked out at the branch, so read any file
-you need around the diff.
+you need around the diff. To see what happens when code is changed, copy the project to a new temporary
+folder, use absolute paths there, and delete that copy afterwards. Never change the repository, not even
+to put it back.
 
 Goal: [TASK]
 Done when: [each success criterion]
@@ -62,7 +64,8 @@ For each finding give:
 At most 10, worst first. "No findings" is a good answer. Do not pad.
 ```
 
-When it returns, check that `HEAD` and `git status --porcelain` are unchanged. If they are not, stop and
+When it returns, check that all three are unchanged (the last one catches an edit to a file that was
+already changed). If they are not, stop and
 show the user.
 
 ## R2. Answer every finding

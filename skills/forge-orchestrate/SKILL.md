@@ -401,7 +401,8 @@ saw.
 ### 5b. One read-only reviewer
 
 Dispatch one subagent for all the review checks. It runs the diff itself, so the diff never fills
-this session.
+this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
+the project to a new temporary folder and use absolute paths there.
 
 **The diff command must point at the right place**, or the reviewer passes an empty diff:
 
