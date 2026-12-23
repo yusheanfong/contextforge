@@ -91,7 +91,12 @@ Skip anything already answered in `$ARGUMENTS`. Never re-ask what the user alrea
    involved, then read only those files. Otherwise grep outward from the error string or symptom.
 3. Trace **backward**: where does the bad value originate? What called this with it? Keep walking up
    until you reach the source. The fix belongs at the source, not at the symptom.
-4. Record evidence for every step as `path` → `symbol` (function/class/method), with a line number
+4. **Compare with something that works.** Find similar code in this repo that behaves correctly, read
+   it in full, and list every difference, however small. Do not assume "that can't matter".
+5. **Several parts involved?** (screen → API → database, build → sign → deploy) Check what goes into
+   and comes out of each join in **one** run, using a probe script, logs or verbose flags. That shows
+   *where* it breaks before you ask why.
+6. Record evidence for every step as `path` → `symbol` (function/class/method), with a line number
    only as a hint. An unsourced claim does not go in the handoff.
 
 ## PHASE 4: Hypothesize & Rule Out
@@ -147,4 +152,8 @@ they reject it, loop back to PHASE 3 or PHASE 4 with the new information.
 | Reaching for `Edit` | Not in `allowed-tools`, and not in scope. |
 | "Can't easily check, I'll assume X" | Assuming IS guessing. Read the code, run a probe, or ask the user — those are the only three moves. |
 | "It's [Likely] because it makes sense" | [Likely] requires citable evidence, not plausibility. No evidence = open question, not a finding. |
+| "It works over there, so this part is fine" | Then compare the two and list the differences. Back to PHASE 3. |
 | "Fourth fix idea might work" | Three dead hypotheses = architectural question. Raise it with the user (PHASE 4.4). |
+
+*Comparing with working code and checking each join are adapted from superpowers (obra/superpowers,
+MIT, © 2025 Jesse Vincent).*

@@ -38,7 +38,7 @@ Reads `$ARGUMENTS` as the mode.
 ## PHASE 0: Resolve the mode
 
 Take the leading bare word of `$ARGUMENTS`. It is a subcommand, the same shape as
-`/forge-contextmap sync` and `/forge-orchestrate codex` — not a flag.
+`/forge-contextmap sync` — not a flag.
 
 - `project` → `[MODE] = project`
 - `session`, or nothing at all → `[MODE] = session`

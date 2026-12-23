@@ -1,0 +1,20 @@
+# `--no-commit` — the whole pipeline with zero git writes
+
+Read this only when `--no-commit` was passed. Everything in `SKILL.md` applies except:
+
+- **No branch, no commits, no worktrees, no stash.** Skip Phase 2 and 5d. Every worker edits the
+  current checkout.
+- **A dirty tree is fine**, but note what was already changed before the first worker starts
+  (`git status --porcelain`), so the report separates the user's own edits from this run's.
+- **One worker at a time.** With no commits between them, parallel workers would overwrite each other.
+- **The reviewer needs help telling subtasks apart.** Nothing commits, so `git diff -- [files]` shows
+  every change so far. For any file an earlier subtask, or the user, already changed, add this to the
+  reviewer's brief:
+
+  ```
+  Out of scope — <path> also carries earlier changes ("<whose, or that subtask's goal>").
+  Review only the hunks belonging to THIS subtask, and never delete-list the earlier work.
+  ```
+- **Phase 6** still refreshes the docs and records progress, and leaves those changes uncommitted.
+- **The report** says `Mode: --no-commit — changes left in your working tree` in place of the branch
+  and commits.

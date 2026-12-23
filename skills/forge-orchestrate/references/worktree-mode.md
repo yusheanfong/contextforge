@@ -34,8 +34,15 @@ create.
 
 Then dispatch worker `i` with its payload (Phase 3) **plus** the absolute worktree path, instructing
 it: "Make ALL edits and run ALL commands under `<worktree abs path>` — that is your isolated
-checkout. Do not touch any other directory." Workers in the same batch run fully in parallel with
-zero shared mutable state.
+checkout. Do not edit any other directory. The docs listed above live in the main checkout: read them
+there, never edit them."
+
+**A worktree holds only what git tracks.** Ignored files (`doc/`, `CLAUDE.md`, `.env`, installed
+packages such as `node_modules`) are missing from it. If the checks need installed packages, run the
+project's own install command inside the worktree. Never copy a `.env` in: if a check cannot run
+without one, ask the user.
+
+Workers in the same batch run fully in parallel with zero shared mutable state.
 
 Both halves of Phase 5 need that same path:
 

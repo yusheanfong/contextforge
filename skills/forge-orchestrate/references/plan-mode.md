@@ -1,9 +1,7 @@
 # Plan mode — what `/forge-orchestrate` does when it may not write
 
-Read this only when plan mode is active. It replaces Phases 1b through 6 for the duration of the
-planning pass, and takes part of Phase 0 with them — *What runs, and what cannot* below is the
-list. 0b and 0c are read-only and could run; they wait for approval because with the slice blocked
-nothing under plan mode consumes `[PYTHON_CMD]`.
+Read this only when plan mode is active. Phases 0 and 1 only read, so they run in full. Everything
+from Phase 2 on writes, so it waits for approval.
 
 <!-- forge:shared-block plan-mode -->
 **The plan describes the work and the decisions, never the pipeline that will run it.** No stage
@@ -57,49 +55,23 @@ evidence, a risk or a decision. Do not restate the request.
   approximate.
 <!-- /forge:shared-block plan-mode -->
 
-## What runs, and what cannot
+## What runs
 
-Run, in order: **0a** (the graph hard-stop — still the cheapest stop and still correct), **0d**
-(resolve the request, including a diagnosis handoff), **0e** (the ambiguity scan — ask here, not in
-the plan), **0f** (derive `[BRANCH]`, and only derive it: creating a branch is a write), then
-**1a**'s decomposition rules.
+**0b** (resolve the request), **0c** (questions and options), **0d** (derive the branch name, but do
+not create it), then **1a** and **1b**. The plan file replaces 1c.
 
-**0e's threshold under plan mode: ask only when proceeding under either reading would waste the
-run.** A fork that is real without being blocking — say, whether "without touching git" means no
-writes or no git at all — is not a question, it is a decision. Take it, and give it one line under
-*Decisions I made for you*. That is visible where the user is already reading and costs no round
-trip; a question there costs one and answers nothing the plan could not have stated.
-
-Apart from 0b and 0c, which are read-only and merely deferred, everything else is blocked because
-it writes:
-
-- **Phase 3a cannot slice.** The slice script is written to `graphify-out/.orchestrate_slice.py`
-  before it runs. Under `[BACKEND] = codex` the council (1b) is blocked for the same reason — it
-  writes its schema, payloads and results into `graphify-out/.orchestrate_council_<run_id>/`.
-- **Phase 2** creates no branch, **Phase 4** dispatches no worker, **Phase 5** commits nothing, and
-  **Phase 6** writes no `progress.txt`, `changelog.txt` or `release-readiness.md`.
+Ask a 0c question here only when the wrong answer would waste the whole run. Smaller forks become one
+line each under *Decisions I made for you*.
 
 ## Filling the plan
 
-- **What changes** is the 1a decomposition, one subtask per row. The *Files* column comes from
-  `graphify-out/GRAPH_REPORT.md` plus grep, not from a slice — so **write that column's header as
-  `Files (unsliced)`**, in the header and not in every cell, and add one line under *How it runs*:
-  `File lists are estimates from the graph report; they are recomputed from the graph before any
-  code is written.` The hazard is the one Phase 3a already names for the council's advisory slices:
-  a list computed before the branch exists can describe a tree nobody is editing.
-- **Decisions I made for you** carries whatever 0e resolved, the derived branch name, and — from a
-  diagnosis handoff — the §7 fix direction you adopted.
-- **How it runs**: the branch name, that it commits per subtask, `--no-commit` if set, and the
-  gates you expect to run. Four lines, no gate table.
-- **Verify** is each subtask's success criterion, as commands.
+- **What changes** — one subtask per row, with the files 1a found.
+- **Decisions I made for you** — assumptions from 0c, the option chosen and those rejected, the branch
+  name, and from a diagnosis handoff the fix direction it set.
+- **How it runs** — the branch, one commit per subtask (or `--no-commit`), the checks this project
+  has, and that the docs refresh at the end.
+- **Verify** — each subtask's success criterion, as commands.
 
 ## On approval
 
-Resume at **0b** (resolve `[PYTHON_CMD]`) and **0c**'s freshness note, then Phase 2 onward exactly
-as written. Re-run 3a's slice for every subtask and overwrite the plan's unsliced file lists —
-they were an estimate, and Phase 3a is authoritative. Under `[BACKEND] = codex`, run the council at
-1b before Phase 2: it was never dispatched, so nothing has critiqued this decomposition yet.
-
-ExitPlanMode already gave the 1c approval, so do not stop there again. **The exception is the
-council:** if it changed the approved plan, ended with a finding you did not incorporate, or was
-degraded, stop at 1c. The user approved a plan written before any of that existed.
+ExitPlanMode was the 1c approval, so do not stop there again. Go to Phase 2.

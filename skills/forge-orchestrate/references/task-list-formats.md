@@ -1,11 +1,11 @@
 # `doc/task-list.md` — format detection and status ticks
 
 Read this **only** when `doc/task-list.md` exists. It covers two points: picking the next task
-(Phase 0d) and ticking what shipped (Phase 6). Projects without a task list skip this file entirely.
+(Phase 0b) and ticking what shipped (Phase 6). Projects without a task list skip this file entirely.
 
 ---
 
-## Phase 0d — pick the next incomplete task
+## Phase 0b — pick the next incomplete task
 
 Read the file and offer the next incomplete task. Wait for confirmation. Format detection:
 
@@ -29,7 +29,7 @@ Update the file regardless of whether `[TASK]` came from the list:
   - tick its `- [ ] done` → `- [x] done`
   - tick ONLY the acceptance-criteria boxes the gates actually verified: `test added` ← tests gate
     passed, `no errors` ← lint gate passed, `works as expected` ← the success-criterion check
-    passed, `meets PRD requirement` ← spec-compliance (5b.1) passed. Leave anything unverified
+    passed, `meets PRD requirement` ← the reviewer's spec check passed. Leave anything unverified
     unticked — never fake a check.
 - **v1 flat format**: find the incomplete `[ ]` line that best matches `[TASK]`; tick it
   `[ ]` → `[x]`.
