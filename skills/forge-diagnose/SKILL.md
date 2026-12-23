@@ -37,9 +37,6 @@ Reads `$ARGUMENTS` as the issue to diagnose.
   code) or `[Likely]` (inference from evidence you can cite — name the evidence). `[Guessing]`
   never appears in a handoff: if that's the honest tag, the diagnosis isn't done — keep
   investigating, or record it as an **open question**, clearly separated from findings.
-- Unlike `/forge-orchestrate` and `/forge-audit`, this command does **not** require
-  `graphify-out/graph.json`. It uses the graph when present and greps when not — a bug is never
-  blocked behind a graph build.
 
 ---
 
@@ -50,8 +47,7 @@ Reads `$ARGUMENTS` as the issue to diagnose.
    unchanged, PHASE 5's presentation format is replaced, and PHASE 6's write is deferred.
 
 1. `$ARGUMENTS` is the issue. If empty, ask the user what's broken and stop until answered.
-2. Check whether `graphify-out/graph.json` exists → set `[HAS_GRAPH]`. Do not hard-stop either way.
-3. Derive `[SLUG]` from the issue: kebab-case, ≤5 words (e.g. `checkout-500-on-empty-cart`).
+2. Derive `[SLUG]` from the issue: kebab-case, ≤5 words (e.g. `checkout-500-on-empty-cart`).
 
 ## PHASE 1: Interrogate Before Exploring
 
@@ -86,9 +82,10 @@ Skip anything already answered in `$ARGUMENTS`. Never re-ask what the user alrea
 ## PHASE 3: Locate & Trace
 
 1. If `doc/` exists, read `doc/architecture.md` and `doc/solution-structure.md` first — the map
-   `/forge-contextmap` already built. Reuse it instead of rebuilding it.
-2. If `[HAS_GRAPH]`, read `graphify-out/graph.json` to scope which modules can plausibly be
-   involved, then read only those files. Otherwise grep outward from the error string or symptom.
+   `/forge-contextmap` already built. Then search `doc/code-notes.md` for the suspect files: it holds
+   the reasons the code itself does not explain. A doc is a lead; confirm it in the code.
+2. Search outward from the error string or symptom, and read only the files that can plausibly be
+   involved.
 3. Trace **backward**: where does the bad value originate? What called this with it? Keep walking up
    until you reach the source. The fix belongs at the source, not at the symptom.
 4. **Compare with something that works.** Find similar code in this repo that behaves correctly, read

@@ -1,6 +1,6 @@
 {
   "name": "contextforge",
-  "description": "Graph-powered context scaffold, feature orchestrator, branch merger, over-engineering audit, root-cause diagnosis, and plain-English catch-up — six skills reading one knowledge graph.",
+  "description": "Project docs that stay true to the code, plus a planned and checked way to build, land, audit, diagnose and catch up — six skills.",
   "author": {
     "name": "Fong Yu Shean",
     "url": "https://github.com/yusheanfong"
@@ -8,5 +8,5 @@
   "homepage": "https://github.com/yusheanfong/contextforge",
   "repository": "https://github.com/yusheanfong/contextforge",
   "license": "MIT",
-  "keywords": ["knowledge-graph", "context", "documentation", "orchestration", "code-audit"]
+  "keywords": ["context", "documentation", "orchestration", "code-audit"]
 }

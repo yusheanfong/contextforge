@@ -25,7 +25,7 @@ normal case. **This command commits** — one merge commit on the base branch, l
   never a silent commit.
 - **Never re-runs `/forge-orchestrate`'s gates.** They ran at commit time and you reviewed the branch.
 - **Never prints a check it didn't run.** Every report line reflects a real command's exit status.
-- **No graph needed.** This reasons about git refs, not code. It runs in any git repo.
+- **Runs in any git repo.** It reasons about git refs, not code.
 - **One git command per Bash call**, so every command runs identically on macOS, Linux, and
   Windows — no `||` chaining, no heredocs, no `2>/dev/null`. Silence on a missing ref comes from
   `--quiet`, not a redirect.
@@ -253,8 +253,8 @@ go to PHASE 2 — verification and cleanup are still what you want.
 
    **`--no-ff` is load-bearing.** It puts `[BRANCH]` into `[BASE]`'s ancestry — what PHASE 2 checks
    and what lets `git branch -d` accept the delete. `--squash` produces the same files but leaves
-   the branch *not* an ancestor, so deleting would need `-D`. A fast-forward mints no commit, so
-   `/forge-contextmap`'s post-commit hook never fires and the graph goes stale.
+   the branch *not* an ancestor, so deleting would need `-D`. A fast-forward leaves no merge
+   commit, so the feature could not be undone in one step.
 
 4. **On conflict** (the merge exits non-zero and reports conflicted paths):
 

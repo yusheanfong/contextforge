@@ -258,6 +258,7 @@ worktree has no copy of it, and a relative path there finds nothing.
 <!-- forge:shared-block source-doc-map variant:dispatch -->
 - **Always:** `doc/architecture.md`, `doc/solution-structure.md`, `doc/coding-standard.md`, and
   `doc/prd.md` if it exists (small — it's the scope guard for spec compliance)
+- **Always, but only the entries for the files being changed:** `doc/code-notes.md`
 - UI/screen/widget/view/component sources → `doc/design-brief.md` + `doc/app-flow.md`
   (v1 fallback: `doc/ui-guideline.md` if the project hasn't migrated)
 - controller/service/handler/endpoint/route/api sources → `doc/api-contract.md`
@@ -285,11 +286,17 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Keep lint/style clean — match the project's existing conventions.
 - UI subtasks: use ONLY doc/design-brief.md tokens and components — no ad-hoc hex values, font
   sizes, spacing values, or one-off components. Need something new? Report it; don't invent it.
+- Write NO comments or docstrings in code, tests included. Use clear names instead. Keep only what a
+  tool reads (lint and type directives, licence headers, doc comments the project's own lint or doc
+  build requires). Leave existing comments alone, unless your change makes one false: then fix or
+  remove that one. A reason the code cannot show goes in your report as a NOTE.
 - Do NOT edit secrets, .env files, lockfiles, generated files or vendored code. If the subtask needs
   that, stop and report NEEDS_CONTEXT: only the user can allow it.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
-- Return: files changed, a short summary, the failing test output, and the passing test output.
+- Return: files changed, a short summary, the failing test output, the passing test output, and
+  NOTES: `path — name — why it is this way`, one per line, or "none". Only what would surprise the
+  next reader.
 
 Write lean. Before each piece of code, walk this list and stop at the first that applies:
   1. "Does this need to exist?" → skip it (YAGNI)
@@ -393,7 +400,8 @@ list, and the checks below.
 1. **Spec** — does the diff do exactly what was asked, nothing missing, nothing extra? With a
    `Builds: Fn`, read `doc/prd.md` and check against it. From a diagnosis, check against its §7.
    (Doc paths in this brief are absolute too.)
-2. **Quality** — is it well built? Would each new test fail without the change?
+2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
+   comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
 3. **Over-engineering** — walk the list above and return a delete-list. Never list a test, or a file
    the success criterion needs.
 4. **Design** — UI subtask with a `doc/design-brief.md`: every colour, font size, spacing and radius
@@ -467,7 +475,10 @@ Never `git add -A`. If two subtasks changed the same file, commit them together.
    - **It failed** → the feature still stands. Undo the tracked doc files it changed with
      `git restore -- [those files]`. Git cannot undo an ignored file, so name those in the report,
      with the reason.
-2. **Record progress**, only if `doc/` exists: update `doc/progress.txt`, append to
+2. **Record the notes and progress**, only if `doc/` exists. Add each worker's NOTES to
+   `doc/code-notes.md` (create it if missing), as `- **name** — why` under a `## path/to/file` heading,
+   in plain words a person can read. Correct an entry the work made wrong instead of adding a second.
+   With no `doc/`, list the notes in the report. Then update `doc/progress.txt`, append to
    `doc/changelog.txt` (`Date | Change | Description`), and tick the task list per
    [`references/task-list-formats.md`](references/task-list-formats.md) when there is one. Test
    counts follow 5a's rule.
@@ -505,6 +516,7 @@ Never `git add -A`. If two subtasks changed the same file, commit them together.
      over-eng    [clean / N deleted]
 
    Rejected findings: [finding — why it was wrong], or "none"
+   Notes:   [N added to doc/code-notes.md / none]
    Docs:    [files refreshed / unchanged / not refreshed — reason]
    Diagram: [path / unchanged / skipped — reason]
 

@@ -1,52 +1,41 @@
-## FENCE FORMAT REFERENCE
+# Managed sections — what goes where
 
 ```
-<!-- graphify:auto start:QUALIFIED_KEY:SECTION -->
-Content here is managed by /forge-contextmap sync.
-DO NOT manually edit — changes will be overwritten.
-<!-- graphify:auto end:QUALIFIED_KEY:SECTION -->
+<!-- graphify:auto start:project:SECTION -->
+Written by /forge-contextmap. Rewritten whenever the code changes.
+<!-- graphify:auto end:project:SECTION -->
 ```
 
-**Key format**: `project:section_name` for project-level summaries.
+The marker still says `graphify` so that existing projects keep working. Graphify itself is not
+needed: the content comes from reading the code.
 
-v2 fence keys: `project:claude-summary`, `project:architecture`, `project:domain-model`,
-`project:api-contract`, `project:solution-structure`, `project:coding-standard`,
-`project:security`, `project:app-flow`, `project:design-brief`, `project:backend-schema`.
+- **Inside** the markers: facts read from the code. Rewritten on every refresh.
+- **Outside** the markers: the user's. Never touched.
+- Never add, move or rename a marker in an existing file.
 
-Example:
-- `<!-- graphify:auto start:project:domain-model -->`
+## What each section holds
 
-**Rules**:
-- Content inside fences: overwritten on every sync
-- Content outside fences: never touched
-- `doc/prd.md`, `doc/task-list.md` and `doc/diagnosis-*.md` have NO fences — 100% user-owned
-  (orchestrate's status ticks are the sole exception for task-list.md)
+| File | Section | Write |
+|---|---|---|
+| `CLAUDE.md` | `project:claude-summary` | the 3–6 main parts, one line each with its path; entry points; how data moves, in one or two lines |
+| `doc/architecture.md` | `project:architecture` | main parts and their job, what depends on what, key interfaces |
+| `doc/solution-structure.md` | `project:solution-structure` | the folders that matter and what lives in each; which way dependencies point |
+| `doc/domain-model.md` | `project:domain-model` | entities with their real fields, relationships, enums with their values |
+| `doc/api-contract.md` | `project:api-contract` | endpoints or public functions, with method, path and file; outside services called |
+| `doc/coding-standard.md` | `project:coding-standard` | patterns seen in **at least two** places, each with an example path |
+| `doc/security.md` | `project:security` | where login, tokens, permissions and input checks happen |
+| `doc/app-flow.md` | `project:app-flow` | entry points, then screens, routes or steps in order |
+| `doc/design-brief.md` | `project:design-brief` | UI components and theme or token files that exist |
+| `doc/backend-schema.md` | `project:backend-schema` | tables or collections with real fields, and what reads and writes them |
 
-**Curated prose belongs OUTSIDE the fence.**
+`doc/code-notes.md` has no markers. `/forge-orchestrate` adds to it as it builds; SYNC only removes a
+note whose code was removed by the change being synced.
 
-A fence carries **graph-derived facts only** — god node labels, community names and ids, entry
-points, detected components, counts. Anything a hand wrote and an AST cannot reproduce goes *below*
-the `end` marker.
+## Rules for the content
 
-This is not a style preference. Sync regenerates fence content wholesale from `graph.json`; there is
-no merge step and cannot be one, because "regenerate from the graph" and "preserve what isn't in the
-graph" are contradictory instructions. Prose left inside a fence is destroyed on the next sync.
-
-The conventional shape is a `### Notes` heading right after the end marker:
-
-```
-## Key Architecture (from Graphify)
-<!-- graphify:auto start:project:claude-summary -->
-**God nodes**: GaugeReader, OtaService, CaptureController
-**Communities**: 7 — Capture, Inference, OTA, Storage, UI, Bridge, Utils
-**Entry points**: lib/main.dart
-<!-- graphify:auto end:project:claude-summary -->
-
-### Notes
-- results/2-up cards + UserValue + save
-- OTA zip unpacks into app-support, not cache
-```
-
-Sync's Step S4 detects non-derivable lines inside a fence, warns, and rescues them **once** so an
-existing project does not lose them on the sync that introduces this rule. That rescue does not
-repeat — move the lines when you see the warning.
+- **Open the file before writing about it.** Give every fact its path. Before saving, confirm each
+  name you wrote really appears in the code (`git grep -n "<name>"`).
+- Short. A reader wants a map, not an inventory.
+- Nothing found → write `None found in the code.` Never pad.
+- **Hand-written lines inside the markers** (a reason, a decision, a warning) cannot be re-read from
+  code. Do not delete them: show them to the user and offer to move them below the `end` marker.

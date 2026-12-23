@@ -1,6 +1,6 @@
 ---
 name: forge-summary
-description: Plain-English catch-up in two modes (/forge-summary). `session` — the default — recaps what THIS session has done, what is next, and what is still open, checked against git and doc/. `project` explains what the codebase is, from its README, docs and graph. Report-only — never writes, never commits, never judges the code. Triggers include "/forge-summary", "/forge-summary project", "catch me up", "where are we", "recap this session", "what have we done so far", "summarize what we did", "what is this codebase", "explain this repo".
+description: Plain-English catch-up in two modes (/forge-summary). `session` — the default — recaps what THIS session has done, what is next, and what is still open, checked against git and doc/. `project` explains what the codebase is, from its README and docs. Report-only — never writes, never commits, never judges the code. Triggers include "/forge-summary", "/forge-summary project", "catch me up", "where are we", "recap this session", "what have we done so far", "summarize what we did", "what is this codebase", "explain this repo".
 argument-hint: "[session | project]"
 allowed-tools: Read, Grep, Glob, Bash
 ---
@@ -11,8 +11,7 @@ Two questions, two modes:
 
 - **`session`** (the default) — *what have we done, and what is next?* Reads this session, then
   checks it against what git and `doc/` actually say.
-- **`project`** — *what is this codebase?* Reads the README, the docs and the graph. Never reads the
-  session.
+- **`project`** — *what is this codebase?* Reads the README and the docs. Never reads the session.
 
 Reads `$ARGUMENTS` as the mode.
 
@@ -22,9 +21,8 @@ Reads `$ARGUMENTS` as the mode.
   `/forge-diagnose` — which permits `Write` because a handoff file has to be produced and restrains
   it with prose — there is no permitted write here at all. The output is chat text and nothing else.
 - **Never commits, checks out, stashes, or touches a ref.** Every `git` call below is a read.
-- **Nothing slow, nothing with side effects.** No build, no test suite, no graph rebuild, no
-  `graphify` call, no network. A summary that takes a minute is not a summary.
-- **No graph required.** Uses `graphify-out/` when it exists, works fine without it.
+- **Nothing slow, nothing with side effects.** No build, no test suite, no
+  network. A summary that takes a minute is not a summary.
 - **Plain English is the deliverable.** No phase numbers, no gate names, no internal vocabulary, no
   jargon from this file. A sentence that only makes sense to someone who has read this skill is a
   defect — rewrite it.
@@ -136,7 +134,6 @@ Never read the session in this mode. Glob first, then read only what is there:
 
 - `README.md` — first, and usually the best source
 - `doc/prd.md` (the goal and the feature list), `doc/architecture.md`, `doc/solution-structure.md`
-- `graphify-out/GRAPH_REPORT.md` when present — counts and the biggest files
 - when there is no `doc/`: whatever manifests exist — `package.json`, `pyproject.toml`, `go.mod`,
   `Cargo.toml`, `*.csproj`, `.claude-plugin/*.json`
 - what is being worked on now:
@@ -202,14 +199,14 @@ normal chat output.
 1. `/forge-summary`, `/forge-summary session` and `/forge-summary project` each resolve to the right
    mode, and an unrecognized word prints the ignore line and still runs session mode.
 2. Every "Done" line matches something in `git log`, `git status` or this session's own record.
-3. In a repo with no `doc/` and no `graphify-out/`, both modes still print and name what was missing.
+3. In a repo with no `doc/`, both modes still print and name what was missing.
 4. `git status --porcelain` is identical before and after the run — nothing was written.
 
 ---
 
 ## NOTES
 
-- **Boundary with `/forge-contextmap`:** contextmap *writes* the docs and *builds* the graph.
+- **Boundary with `/forge-contextmap`:** contextmap *writes* the docs.
   `/forge-summary project` only reads and explains them. Overlapping words, opposite verbs.
 - **Boundary with `/forge-audit`:** audit judges the code and returns a delete-list.
   `/forge-summary` judges nothing.

@@ -1,7 +1,7 @@
 # Plan mode — what `/forge-contextmap` does when it may not write
 
-Read this only when plan mode is active. STEP 1's mode detection runs unchanged; this file says how
-far into the detected mode you may go, and what the plan contains.
+Read this only when plan mode is active. STEP 1 picks the mode as normal. Everything that only reads or
+asks may run; every write waits for approval, including the diagram and `.gitignore`.
 
 <!-- forge:shared-block plan-mode -->
 **The plan describes the work and the decisions, never the pipeline that will run it.** No stage
@@ -57,52 +57,24 @@ evidence, a risk or a decision. Do not restate the request.
 
 ## How far each mode gets
 
-The discriminator is whether the mode has read-only work whose result is worth showing. Two modes
-do, two do not, and pretending otherwise produces a plan that says "I will run the thing."
-
-| Mode | Runs under plan mode | The plan is |
+| Mode | Runs now | The plan shows |
 |---|---|---|
-| NEW PROJECT | The interview — it is `AskUserQuestion`, which writes nothing | The scaffold file list, plus every design decision the interview settled |
-| MIGRATION | The v1 `doc/` survey — reading every file to classify it is read-only | The v1 → v2 file mapping, one row per file, naming what moves where |
-| SYNC | Nothing past detection. S1's interpreter probe is read-only, but S2.5's prune is a Python file written to disk | The fences that will be regenerated, the bloat signal it cannot compute yet, and that S4.5 will write `doc/diagram/architecture.html` |
-| EXISTING PROJECT | Nothing past detection. The graph has to be built before E5 has anything to present | The file list it will create, including `doc/diagram/architecture.html` from E7.5 |
-
-For SYNC and EXISTING PROJECT, print one line saying the analysis needs to write and run a script,
-so the plan is a file list rather than findings. That is honest. Silently emitting a thin plan and
-letting the user assume it was analyzed is not.
-
-**The diagram render is a write, so it never happens under plan mode.** Both modes reach it — SYNC
-at S4.5, EXISTING PROJECT at E7.5 — and both must name `doc/diagram/architecture.html` in the plan
-as a file they will create, rather than rendering it. Name `.gitignore` alongside it: `diagram.md`
-Step D1.5 appends `doc/diagram/` to it before rendering, so running in full edits a file the user
-very likely tracks.
-
-**Mark that one row conditional, and only that one.** Several gates can withhold the artifact —
-missing Node 18+, missing Archify, a failing `archify doctor`, a failed spec build, a failed
-deliver — so the row names none of them and reads
-`doc/diagram/architecture.html — or a printed skip reason, if the render does not happen`. Naming
-two of the five would promise the other three away. The `.gitignore` row needs no hedge at all: it
-is attempted as soon as preflight passes, ahead of the later gates. Every other row in the table
-stays a flat statement — hedging rows that are not conditional is what makes a plan unreadable.
+| NEW PROJECT | the whole interview | the files to create, and every answer that was settled |
+| EXISTING PROJECT | E1 and E2: read the code and check the understanding | that understanding, and the files to create |
+| MIGRATION | the survey of old docs | what moves where, one row per file |
+| SYNC | S1 to S4 | the sections to change, and any mismatch, as a question |
 
 ## Filling the plan
 
-- **What changes** — one row per file created or overwritten. Name them exactly; this is the whole
-  value of the plan for a scaffolding command.
-- **Decisions I made for you** — the detected mode and what selected it (the argument given, the
-  docs already present, or the file counts), plus every answer the NEW PROJECT interview settled.
-- **How it runs** — one line naming the fence contract: `Writes only inside graphify:auto fences;
-  everything outside them is left verbatim.`
-- **Not doing** — `doc/diagnosis-*.md`, always. `doc/prd.md` and `doc/task-list.md` go here only
-  when the detected mode leaves them alone: SYNC always does, EXISTING PROJECT does when they
-  already exist. NEW PROJECT writes both and MIGRATION rewrites them, so in those two modes they
-  are *What changes* rows and listing them here contradicts the plan's own table.
+- **What changes** — one row per file created or changed, by exact name. Always include `.gitignore`.
+  If Archify is installed, include `doc/diagram/architecture.html`; otherwise say it will be skipped.
+- **Decisions I made for you** — the mode, what selected it, and the interview answers.
+- **How it runs** — `Writes only between the managed markers; everything else is left as it is. No
+  commits.`
+- **Not doing** — `doc/diagnosis-*.md`, always. `doc/prd.md` and `doc/task-list.md` too, unless this
+  mode writes them.
 
 ## On approval
 
-Resume at the detected mode's **first** step, not its first writing step, and follow its reference
-file exactly. The read-only prerequisites the plan pass stopped short of are still prerequisites:
-SYNC needs S1's interpreter and S1.5's CLI before S2.5's prune can run, and EXISTING PROJECT needs
-E1 before E2. Nothing in the plan replaces those steps — the mode runs in full.
-
-Running the mode in full includes its diagram step — S4.5 for SYNC, E7.5 for EXISTING PROJECT.
+Do not repeat questions already answered. Go to the mode's first writing step (N2, E3, M2 or S3) and
+follow its file from there.
