@@ -77,7 +77,7 @@ Read [`diagram.md`](diagram.md). It redraws only when the main parts, or how the
 ## S7. Report
 
 **Run by hand, on docs from an older version:** if `CLAUDE.md` has no `### Test Version Only` or
-`### No Comments in Code` section, show the missing text from [`doc-templates.md`](doc-templates.md) and
+`### No Comments in Code` section, and the user's global `~/.claude/CLAUDE.md` does not cover it, show the missing text from [`doc-templates.md`](doc-templates.md) and
 offer to add it under `## Coding Rules`. Add it only after a yes.
 
 ```

@@ -52,7 +52,7 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 
 | File | What it holds |
 |---|---|
-| `CLAUDE.md` | the goal, the main parts, and the rules Claude follows |
+| `CLAUDE.md` | this project's goal and main parts. Rules you already have in your global `~/.claude/CLAUDE.md` are not repeated |
 | `doc/prd.md`, `doc/task-list.md` | features, and the build order. Yours: only task ticks are written for you |
 | `doc/architecture.md`, `solution-structure.md`, `domain-model.md`, `api-contract.md`, `app-flow.md`, `coding-standard.md`, `security.md` | how the project works. `design-brief.md` and `backend-schema.md` join them when there is a UI or a backend |
 | `doc/code-notes.md` | why the code is the way it is, grouped by file |

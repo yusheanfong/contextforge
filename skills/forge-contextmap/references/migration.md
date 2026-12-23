@@ -122,7 +122,8 @@ verbatim in the v2 version.
 
 First create `doc/code-notes.md` and `doc/how-to-check.md` from
 [`references/doc-templates.md`](doc-templates.md) if they are missing. Offer to add the template's
-`### Test Version Only` and `### No Comments in Code` rules to `CLAUDE.md` if it lacks them. Then do STEP 2
+`### Test Version Only` and `### No Comments in Code` rules to `CLAUDE.md` if neither it nor the
+user's global `~/.claude/CLAUDE.md` has them. Then do STEP 2
 of `SKILL.md` (keep these files out of git).
 
 ```

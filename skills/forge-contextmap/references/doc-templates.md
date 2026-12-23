@@ -113,6 +113,11 @@ For multi-step tasks, state a brief plan with a verify step per step:
 ```
 <!-- /forge:shared-block source-doc-map -->
 
+**The user's global rules come first.** If their own `~/.claude/CLAUDE.md` (already in your context)
+covers a section under `## Coding Rules`, leave that section out here: it already applies to every
+project. Write only what is missing. Leave out `## Coding Rules` itself if nothing is left. Everything
+above it is about this project and always stays.
+
 Note: rules 1/6/7 reference `design-brief.md` / `backend-schema.md`. When the corresponding doc
 isn't created, drop the *reference*, not the whole line — and never by deleting every line that
 contains the filename. Rule 1's sub-bullets and rules 6/7 are separate cases:
