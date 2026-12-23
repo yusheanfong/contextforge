@@ -1,13 +1,14 @@
 ---
 name: forge-orchestrate
-description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
-argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit]"
+description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, has a second model review the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
+argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit] [--worker=<model>] [--reviewer=<model>|none]"
 ---
 
 # /forge-orchestrate — Plan, Build, Check, Commit
 
 Takes one feature request end to end: understand → plan → **stop for the user's approval** → branch
-→ workers build it → checks → commit per subtask → refresh the docs → report. After approval it runs
+→ workers build it → checks → commit per subtask → one review of the whole branch → refresh the docs
+→ report. After approval it runs
 hands-off, and stops only for the cases named below.
 
 `$ARGUMENTS` is the feature request, or the path to a `/forge-diagnose` handoff.
@@ -20,6 +21,7 @@ hands-off, and stops only for the cases named below.
 - **Never reports a check it did not run**, or a result it did not see (5a).
 - **A secret in the diff blocks the commit.** No retry, no exception.
 - **Never discards or commits the user's pending work.** A dirty tree gets a question.
+- **No code leaves this computer unless the approved plan said so**, naming the company it goes to.
 - **When a doc or diagram disagrees with the code, ask the user.** Never pick a side silently.
 - **The user's own `CLAUDE.md` wins** over this file wherever the two differ.
 - Run each git command as its own Bash call. `||`, heredocs and `2>/dev/null` do not work in every
@@ -36,6 +38,7 @@ status, `agent_id`, `commit_sha`), check results, files changed, rejected findin
 | [`references/task-list-formats.md`](references/task-list-formats.md) | `doc/task-list.md` exists (0b and Phase 6) |
 | [`references/worktree-mode.md`](references/worktree-mode.md) | 2+ independent subtasks, and commits are on |
 | [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
+| [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5e |
 | [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when `doc/` exists |
 
 ---
@@ -50,7 +53,8 @@ If you have been told to write your plan to a plan file and make no other edits,
 ### 0b. Resolve the request
 
 Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
-[`references/no-commit.md`](references/no-commit.md) now.
+[`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
+**`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`.
 
 Then take the first that applies:
 
@@ -139,10 +143,15 @@ How it works: [plain words — what will change and why this way; explain a tech
    done when: [criterion]   files: [paths]   after: 1
 
 Risks: [what could go wrong, worst first]
+Models: built by [WORKER]; final review by [REVIEWER] ([sends this branch's code to <company>])
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 Check question: [one question that shows whether the riskiest part was understood]
 ```
+
+**Always include the `Models:` line**, in any plan format, and offer the other choices in a few words, so
+the user can change it in their reply. Read *Which models exist* in
+[`references/branch-review.md`](references/branch-review.md) to fill it.
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -317,7 +326,8 @@ If `[RULED_OUT]` exists, append: "Already ruled out by the diagnosis — do not 
 
 ## PHASE 4: Build
 
-Dispatch each brief with the Agent tool, `subagent_type` `general-purpose`. Use a cheaper, faster
+Dispatch each brief with the Agent tool, `subagent_type` `general-purpose` and
+`model` `[WORKER]` if the user chose one. Otherwise use a cheaper, faster
 model for a mechanical one- or two-file edit with a clear spec, and a stronger one where the work
 needs design judgment.
 
@@ -452,6 +462,12 @@ git commit -m "[subtask summary]" -m "Co-Authored-By: Claude <noreply@anthropic.
 
 Never `git add -A`. If two subtasks changed the same file, commit them together.
 
+### 5e. Review the whole branch once
+
+After the last subtask is committed, and before the docs. Skip only for `--reviewer=none`, or as
+[`references/branch-review.md`](references/branch-review.md) allows. Follow that file: send the branch,
+prove or reject each finding, recheck the rejections once, and give what is left to the user.
+
 ---
 
 ## PHASE 6: Finish
@@ -515,6 +531,7 @@ Never `git add -A`. If two subtasks changed the same file, commit them together.
      SAST        [clean / N findings / skipped — reason]
      over-eng    [clean / N deleted]
 
+   Final review: [model — N found: N fixed, N rejected, N for you / not done — reason / skipped]
    Rejected findings: [finding — why it was wrong], or "none"
    Notes:   [N added to doc/code-notes.md / none]
    Docs:    [files refreshed / unchanged / not refreshed — reason]
