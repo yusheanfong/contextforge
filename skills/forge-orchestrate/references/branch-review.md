@@ -1,25 +1,35 @@
-# One review of the whole branch, by a second model
+# One review of the whole branch, by a fresh reviewer
 
 Read this at 5f. Each part was already reviewed alone. This looks at the branch as one piece, where
-parts can be right alone and wrong together. A different company's model misses different things.
+parts can be right alone and wrong together.
 
 ## Which models exist
 
 - **Workers are Claude models**: whatever the Agent tool's `model` setting accepts.
-- **The branch reviewer can be another provider's model** when this session can reach one. In T3 Code,
-  `orchestrator_capabilities` lists them and `delegate_task` starts one. Prefer the strongest Gemini
-  model listed, at high effort when it offers that option.
-- **Neither tool here** → the reviewer is a fresh Claude subagent. Skip it on a one-part branch: 5b
-  already read the same diff.
+- **The branch reviewer is Opus by default**: a fresh Claude subagent with `model` `opus`, not one that
+  built or reviewed a part.
+- **Another provider's model, such as Gemini, only when the user asks for it.** Never pick or suggest one
+  because it is available: it uses up a separate allowance and sends the code to another company. In T3
+  Code, `orchestrator_capabilities` lists these models and `delegate_task` starts one.
 
-`--worker=<model>` and `--reviewer=<model>` choose for this run. `--reviewer=none` skips this step.
+**The user chooses for this run with a flag or in plain words.** These mean the same kind of thing:
+`--reviewer=<model>`, "use carbon on medium for review", "let gemini check it at the end". The same goes
+for `--worker=<model>`. `--reviewer=none`, or "skip the final review", skips this step.
+
+- **Match a short name to the listed models**: "carbon" is the one model with Carbon in its name. If it
+  fits several or none, ask which. "Orchestrator" models start other agents, so use one only if the user
+  names it as that.
+- **Use the effort they named**, through the option that model lists. Not offered → say what is and ask.
+  None named → the model's own default.
+- **Send it once.** Do not retry or start a second run on another provider's allowance without asking.
 
 **A model that was asked for but cannot be used is a stop, not a swap.** Say which one, why, and what is
 available, and ask. If it fails at the review itself (a usage limit is the common case), see R4.
 
 **The user must know when code leaves the computer.** The plan's `Models:` line says it: `final review by
 <model>: this sends the branch's code to <company>`. If that line was not in the approved plan, do not
-send anything. Ask first.
+send anything. Ask first. That includes a model the user names after approving the plan: say which company
+gets the code, and wait for a yes.
 
 ## R1. Send it
 

@@ -42,7 +42,7 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    the commit. If the same check fails twice, it stops and asks you.
 4. **Try it.** Claude starts the test version of your app, uses the new feature and shows you proof, such as
    a screenshot. It never touches the real version.
-5. **Second opinion.** Another model reviews the whole branch once. Claude fixes each finding or rejects
+5. **Second opinion.** A fresh Opus reviews the whole branch once, or the model you name. Claude fixes each finding or rejects
    it with proof, the reviewer rechecks the rejections once, and whatever is still disputed comes to you.
 6. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
    another, you are asked which is right.
@@ -85,7 +85,7 @@ checks that the line exists. No proof, no arrow.
 | Option | Skill | Effect |
 |---|---|---|
 | `--worker=<model>` | orchestrate | which Claude model builds |
-| `--reviewer=<model>` or `none` | orchestrate | which model reviews the whole branch |
+| `--reviewer=<model>` or `none` | orchestrate | which model reviews the whole branch. Opus if you do not say |
 | `--no-commit` | orchestrate | builds and checks, but leaves the changes uncommitted and makes no branch |
 | `doc/diagnosis-<name>.md` | orchestrate | builds the fix from a `/forge-diagnose` handoff |
 | `sync` | contextmap | refresh the docs after changing code some other way |
@@ -95,11 +95,12 @@ checks that the line exists. No proof, no arrow.
 
 With no arguments, `/forge-orchestrate` offers the next task in `doc/task-list.md`.
 
-**The second reviewer sends your code to another company.** With Gemini, that is Google. It happens only
-when this session can reach such a model (today that means running in [T3 Code](https://t3.codes)), and
-only after the plan you approved said so. Everywhere else, a fresh Claude does the review. For code you may
-not share, use `--reviewer=none` or pick a Claude model. A model you ask for by name is never swapped
-quietly: if it is not available, you are asked.
+**Plain words work for models too**, such as "use carbon on medium for review".
+
+**A reviewer that is not a Claude model sends your code to another company.** With Gemini, that is Google.
+It happens only when you ask for such a model, only when this session can reach it (today that means
+running in [T3 Code](https://t3.codes)), and only after the plan you approved said so. A model you ask for
+by name is never swapped quietly: if it is not available, you are asked.
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 ---
 name: forge-orchestrate
-description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a second model review the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
+description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a fresh Opus reviewer (or the model you name) check the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
 argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit] [--worker=<model>] [--reviewer=<model>|none]"
 ---
 
@@ -57,7 +57,9 @@ If you have been told to write your plan to a plan file and make no other edits,
 
 Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
 [`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
-**`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`.
+**`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`. So do plain words, such as "use carbon on medium
+for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus unless the user
+chose another.
 
 Then take the first that applies:
 
@@ -147,7 +149,7 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: built by [WORKER]; final review by [REVIEWER] ([sends this branch's code to <company>])
+Models: built by [WORKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 Check question: [one question that shows whether the riskiest part was understood]
@@ -155,8 +157,8 @@ Check question: [one question that shows whether the riskiest part was understoo
 
 **Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
-[`references/branch-review.md`](references/branch-review.md), and offer the other choices in a few words
-so the user can change it in their reply.
+[`references/branch-review.md`](references/branch-review.md), and say in a few words that the user can
+change either model in their reply.
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -500,9 +502,8 @@ run changed, and say so.
 
 ### 5f. Review the whole branch once
 
-After 5e, and before the docs. Skip only for `--reviewer=none`, or as
-[`references/branch-review.md`](references/branch-review.md) allows. Follow that file: send the branch,
-prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix
+After 5e, and before the docs. Skip only when the user asked for no final review. Follow
+[`references/branch-review.md`](references/branch-review.md): send the branch, prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix
 changes what a person sees, try that action again.
 
 ---
