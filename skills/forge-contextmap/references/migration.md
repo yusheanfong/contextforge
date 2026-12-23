@@ -26,14 +26,15 @@ All your existing content is preserved verbatim.
 - `## Idea Overview` — seed from the `## Goal` section of the existing `CLAUDE.md` (or
   task-list.md's `## Goal`). If neither exists, ask the user for the goal (enhance + approve, as in
   [`references/new-project.md`](new-project.md) N1 Question 1).
-- `## Core Features` — infer F1..Fn with priorities from the existing task list, docs and code. Present the inferred list for confirmation/correction before writing (same exchange
-  style as [`references/new-project.md`](new-project.md) N1 Question 3).
+- `## Core Features` — infer F1..Fn with priorities from the existing task list, docs and code.
+  Present the inferred list for confirmation or correction before writing (same exchange style as [`references/new-project.md`](new-project.md) N1 Question 3).
 - `## Out of Scope` — `[FILL IN]` placeholder.
 
 ### Step M3: Create `doc/app-flow.md`
 
 Use the doc/app-flow.md template from [`references/doc-templates.md`](doc-templates.md) File 3, and fill
-its managed section from the code per [`references/fence-format.md`](fence-format.md). Draft `## User Journeys` from the confirmed P0 features.
+its managed section from the code per [`references/fence-format.md`](fence-format.md). Draft
+`## User Journeys` from the confirmed P0 features.
 
 ### Step M4: Create `doc/design-brief.md` (absorbs `ui-guideline.md`)
 
@@ -120,7 +121,9 @@ verbatim in the v2 version.
 ### Step M8: Report
 
 First create `doc/code-notes.md` and `doc/how-to-check.md` from
-[`references/doc-templates.md`](doc-templates.md) if they are missing, and do STEP 2 of `SKILL.md` (keep these files out of git).
+[`references/doc-templates.md`](doc-templates.md) if they are missing. Offer to add the template's
+`### Test Version Only` and `### No Comments in Code` rules to `CLAUDE.md` if it lacks them. Then do STEP 2
+of `SKILL.md` (keep these files out of git).
 
 ```
 ✅ Migration to v2 complete!

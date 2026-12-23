@@ -63,7 +63,8 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 
 **These files stay out of git.** ContextForge adds `CLAUDE.md` and `doc/` to `.gitignore`, so people who
 clone your repo do not get them. That also means git is not backing them up. To share them with a team
-instead, remove that block and add this line to `.gitignore`: `# ContextForge docs are shared on purpose`.
+instead, replace that block with these two lines: `# ContextForge docs are shared on purpose` and
+`/doc/proof/` (screenshots stay private).
 
 **A test version and a real version.** Claude only ever runs the test version: made-up data, fake payments.
 New projects with a database, logins or payments get a first task that sets up the two. If there is no

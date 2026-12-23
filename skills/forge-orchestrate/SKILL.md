@@ -154,9 +154,9 @@ Check question: [one question that shows whether the riskiest part was understoo
 ```
 
 **Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
-[`references/try-the-app.md`](references/try-the-app.md). For the second, offer the other choices in a few words, so
-the user can change it in their reply, and read *Which models exist* in
-[`references/branch-review.md`](references/branch-review.md).
+[`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
+[`references/branch-review.md`](references/branch-review.md), and offer the other choices in a few words
+so the user can change it in their reply.
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -184,6 +184,11 @@ Skip under `[NO_COMMIT]`.
    ```
 
    If anything is listed, ask: stash it (`git stash push -u`) or stop.
+
+   **ContextForge's own files do not count as dirty**, and stashing them would take the docs away from
+   the workers. Its block in `.gitignore`: carry it over, and commit it first on the new branch as
+   `chore: keep local docs out of git`. An untracked `CLAUDE.md` or `doc/`: leave it where it is. The
+   docs refresh adds the block.
 
 2. **Resolve the base branch as `[BASE]`** — it is the new branch's start point:
 
@@ -371,7 +376,10 @@ If a reviewer reports a failure your own run does not reproduce, that is not a f
 saw.
 
 1. **Lint / style** — `eslint`, `ruff check`, `dotnet format --verify-no-changes`, `go vet` …
-2. **Tests** — must pass before a commit. An import or collection error is a `fail`, not a skip;
+2. **Tests** — first make sure they cannot reach anything real. If `doc/how-to-check.md` or the code shows
+   that a test could call a real payment, email, database or account, run them with that setting removed
+   or pointed at a fake. If that is not possible, do not run them: ask. Then they must pass before a
+   commit. An import or collection error is a `fail`, not a skip;
    retry once with `PYTHONPATH=.` for a Python repo with no manifest. **No test runner at all?** The
    success criterion cannot be verified, so never record a pass. Ask once:
    ```
@@ -479,8 +487,8 @@ run changed, and say so.
 
 After 5e, and before the docs. Skip only for `--reviewer=none`, or as
 [`references/branch-review.md`](references/branch-review.md) allows. Follow that file: send the branch,
-prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix changes what
-a person sees, try that action again.
+prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix
+changes what a person sees, try that action again.
 
 ---
 
@@ -523,9 +531,10 @@ a person sees, try that action again.
 4. **Release readiness**, only if `doc/` exists: write `doc/release-readiness.md` per
    [`references/release-readiness.md`](references/release-readiness.md).
 5. **Commit the documents**, so the branch ends clean and `/forge-merge` does not stop on them. Skip
-   under `[NO_COMMIT]`. Stage only the files steps 1–4 wrote, by name, and never `doc/proof/`. Leave out any the project
-   ignores (`git check-ignore -q <path>` exits `0`); by default that is all of them. Nothing to
-   stage → no commit.
+   under `[NO_COMMIT]`. Stage by name only: `.gitignore` if step 1 changed it, and the docs steps 1–4
+   wrote **that git already tracks** (`git ls-files -- CLAUDE.md doc`). A doc git does not track is the
+   user's private working file: never add it, unless `.gitignore` says
+   `# ContextForge docs are shared on purpose`. Never add `doc/proof/`. Nothing to stage → no commit.
 
    ```bash
    git commit -m "docs: record [TASK]" -m "Co-Authored-By: Claude <noreply@anthropic.com>"

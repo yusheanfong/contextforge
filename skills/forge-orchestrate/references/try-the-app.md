@@ -48,7 +48,7 @@ edit the project.
 2. Do the feature's main action. Then one thing a person would get wrong (empty, misspelled, twice).
    Then one existing action from the document that this change could have broken.
 3. Keep proof of each: a screenshot for a screen, the exact command and its output for anything else.
-   Save files in doc/proof/[branch name without slashes]/.
+   Save files in doc/proof/[branch name without slashes]/, or a temporary folder if there is no doc/.
 4. Stop everything you started, by its own process id. Remove only the test data you made.
 Return, per action: what you did | what should happen | what happened | WORKS, BROKEN or NOT TRIED —
 reason | proof file or output. Report only what you saw. "It should work" is NOT TRIED.

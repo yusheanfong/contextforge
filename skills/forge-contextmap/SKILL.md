@@ -17,7 +17,8 @@ Doc format version: **v2**. Older (v1) projects are detected and upgraded.
 
 - **Never edits or deletes a line the user wrote.** It rewrites only what sits between
   `<!-- graphify:auto start/end -->` markers ([`references/fence-format.md`](references/fence-format.md)).
-  Outside them it only adds: a line to `doc/changelog.txt`, and a block to `.gitignore`.
+  Outside them it only adds: missing docs, a line to `doc/changelog.txt`, a block to `.gitignore`. In
+  `doc/code-notes.md` it moves or removes a note when the code it explains was moved or removed.
 - **Every fact comes from code it opened.** A name, path or connection it has not seen in the code
   does not go in a doc or the diagram.
 - **When a doc or the diagram disagrees with the code, ask the user.** Say what each one says, with
@@ -59,8 +60,9 @@ docs up instead.
 Every mode runs this once, after its files exist. People who clone the repo should not get your
 working docs.
 
-Skip it when there is no `.git` entry at the repo root, or when `--no-changelog` was passed (another
-skill is running this one, and nobody should be interrupted).
+Skip it when there is no `.git` entry at the repo root. **Under `--no-changelog`** another skill is running
+this one, so never ask: do steps 1 and 3, and if step 2 finds files already in git, change nothing and
+add a line to MISMATCHES saying so.
 
 1. **Already covered?** Run each; exit `0` means ignored:
 
@@ -90,7 +92,12 @@ skill is running this one, and nobody should be interrupted).
 
    - **1** → `git rm --cached -- [the ContextForge files listed, by name]`, then step 3. This stages
      the removal and does not commit it: tell the user to commit it.
-   - **2** → append `# ContextForge docs are shared on purpose` to `.gitignore`, and stop here.
+   - **2** → append these two lines to `.gitignore`, and stop here:
+
+     ```
+     # ContextForge docs are shared on purpose
+     /doc/proof/
+     ```
 
 3. **Add the block** to the end of `.gitignore` with the Edit tool, keeping every existing line
    (Write only when the file does not exist):

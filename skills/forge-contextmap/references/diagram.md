@@ -19,7 +19,8 @@ draws it. Every box and every arrow must quote real code.
 First run, or `architecture.html` is missing → draw it.
 
 On a sync, compare the changes with `architecture.json`. Redraw only if a main part appeared,
-disappeared or was renamed, or a connection between parts was added, removed or changed direction.
+disappeared or was renamed, a connection between parts was added, removed or changed direction, or the words on a box or
+arrow are no longer true (a box that lists commands, and one was added).
 Otherwise return `Diagram: unchanged`.
 
 ## D2. Is Archify there?

@@ -36,12 +36,12 @@ Read [`fence-format.md`](fence-format.md) for what each section holds.
 
 1. From the changed files, pick only the sections they affect. New screen → `app-flow` and
    `design-brief`. New table → `backend-schema` and `domain-model`. New folder or moved file →
-   `solution-structure`. New main action, or a different start command → `how-to-check`. New main part → `architecture` and `claude-summary`. A change inside one
-   function usually affects none, and that is a fine answer.
+   `solution-structure`. New main action, or a different start command → `how-to-check`. New main part →
+   `architecture` and `claude-summary`. A change inside one function usually affects none, and that is a
+   fine answer.
 2. Read the changed files, and enough around them to be right.
 3. Edit only the lines that are no longer true, or are missing. Leave correct lines as they are, so
    the user can see what moved.
-
 4. `doc/code-notes.md` or `doc/how-to-check.md` missing (docs from an older version) → create it from
    [`doc-templates.md`](doc-templates.md), with `Test version: not confirmed`. A new outside service or
    database makes an old `not needed` or `ready` a mismatch (S4).
@@ -51,7 +51,8 @@ Read [`fence-format.md`](fence-format.md) for what each section holds.
 
 ## S4. Look for disagreements
 
-Read the user-written parts of the docs you touched, the notes on the changed files, plus the diagram's boxes and arrows.
+Read the user-written parts of the docs you touched, the notes on the changed files, and the diagram's
+boxes and arrows.
 
 - **The change you are syncing made a managed line out of date** → that is what sync is for. Update it.
 - **Anything else that contradicts the code is a mismatch.** A user-written line the code breaks. A
@@ -74,6 +75,10 @@ Read [`diagram.md`](diagram.md). It redraws only when the main parts, or how the
 3. Do STEP 2 of `SKILL.md` (keep these files out of git).
 
 ## S7. Report
+
+**Run by hand, on docs from an older version:** if `CLAUDE.md` has no `### Test Version Only` or
+`### No Comments in Code` section, show the missing text from [`doc-templates.md`](doc-templates.md) and
+offer to add it under `## Coding Rules`. Add it only after a yes.
 
 ```
 DOCS: [each file — what changed in it], or "unchanged"
