@@ -7,7 +7,7 @@ is fully described in `SKILL.md` and does not need this file.
 Each parallel subtask gets its own isolated checkout + sub-branch, so overlapping edits can never
 collide in a shared index. This is the preferred path for real parallelism.
 
-This file covers four points in the pipeline: dispatch (Phase 4), commit (5d), merge-back (5e), and
+This file covers four points in the pipeline: dispatch (Phase 4), commit (5d), merge-back, and
 cleanup (Phase 6).
 
 ---
@@ -53,7 +53,7 @@ Both halves of Phase 5 need that same path:
   reviewer reports `VERDICT: PASS` on an empty diff.
 
 After a worker passes its gates, its subtask is committed **on its sub-branch inside its worktree**
-(5d below), then merged back (5e).
+(5d below), then merged back.
 
 ---
 
@@ -74,11 +74,11 @@ End every commit message with:
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
-Record the sub-branch + commit SHA in the subtask state. Merge-back happens in 5e.
+Record the sub-branch + commit SHA in the subtask state. Merge-back comes next.
 
 ---
 
-## 5e — merge sub-branches back
+## Merge-back — bring the sub-branches together
 
 Once every subtask in a parallel batch has committed on its sub-branch, the MAIN session merges each
 sub-branch back into `[BRANCH]`, **one at a time** (serialized — merges share `[BRANCH]`'s index):
@@ -91,7 +91,10 @@ git merge --no-ff [BRANCH]-st<i> -m "merge [BRANCH]-st<i>: [subtask summary]"
 - **Conflict on merge** = two subtasks really did edit the same lines. This is now a *visible, real*
   conflict (the whole point of worktrees vs. the silent single-tree collision). Resolve it, or if it
   signals the decomposition overlapped badly, escalate to the user.
-- After all sub-branches are merged, proceed to Phase 6.
+- After all sub-branches are merged, run 5a's tests once on `[BRANCH]`: parts that pass alone can fail
+  together. A failure goes to 5c.
+- Then build any subtask that was waiting on this batch. When none is left, go to **5e, the review of
+  the whole branch**, and only then to Phase 6.
 
 ---
 

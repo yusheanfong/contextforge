@@ -362,7 +362,7 @@ PHASE 3 is git's own backstop on the deletion, not an independent second opinion
    - **`cannot delete branch '…' used by worktree at '…'`** — housekeeping. Report the path and carry
      on with the sweep; one stubborn sub-branch is not a reason to abandon the cleanup.
    - **`the branch '…' is not fully merged`** — a **finding**, and the reason this sweep exists.
-     `/forge-orchestrate`'s 5e merge-back never completed for that subtask, so committed work on the
+     `/forge-orchestrate`'s merge-back never completed for that subtask, so committed work on the
      sub-branch never reached `[BRANCH]` and therefore never reached `[BASE]`. Print what is
      stranded and leave the branch alone — it is the only copy:
 
