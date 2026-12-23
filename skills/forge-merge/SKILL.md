@@ -1,6 +1,6 @@
 ---
 name: forge-merge
-description: Land a reviewed local feature branch into main or master with a --no-ff merge, verify ancestry, safely delete merged branches, and report the push and undo commands. Triggers include "/forge-merge", "merge this branch back", "land the feature branch", "merge and delete the branch", "clean up the merged branch".
+description: Land a reviewed local feature branch into main or master with a --no-ff merge, verify ancestry, safely delete merged branches, report the undo command, and ask about follow-ups that are easy to forget (push, version tag, release page, README, repo description). Triggers include "/forge-merge", "merge this branch back", "land the feature branch", "merge and delete the branch", "clean up the merged branch".
 argument-hint: "[branch]"
 allowed-tools: Bash, AskUserQuestion
 ---
@@ -11,12 +11,12 @@ Merges a finished feature branch into the repo's base branch, confirms it landed
 and any sub-branches a parallel `/forge-orchestrate` run left behind.
 
 `$ARGUMENTS` is the branch to land; with no arguments it lands the branch you are on, which is the
-normal case. **This command commits** — one merge commit on the base branch, locally, never pushed.
+normal case. **This command commits** — one merge commit on the base branch, locally.
 
 ## CONTRACT (non-negotiable guarantees)
 
-- **Local only.** No `git push`, no `git fetch`, no remote writes. The report prints the push command
-  for you to run when you want the merge to leave your machine.
+- **Local only, until you say yes.** No `git push`, no `git fetch`, no remote writes on its own. The last
+  thing it does is ask (PHASE 5), and it does only what you agree to there or already asked for.
 - **Never force-deletes.** `git branch -d` only, never `-D`. Git's refusal to delete an unmerged
   branch is the last line of defence, and forcing past it is exactly how work disappears.
 - **Never resolves a conflict for you.** Two real intents collided and only you know which wins.
@@ -26,6 +26,7 @@ normal case. **This command commits** — one merge commit on the base branch, l
 - **Never re-runs `/forge-orchestrate`'s gates.** They ran at commit time and you reviewed the branch.
 - **Never prints a check it didn't run.** Every report line reflects a real command's exit status.
 - **Runs in any git repo.** It reasons about git refs, not code.
+- **The user's own `CLAUDE.md` wins** over this file, including how a reply must start.
 - **One git command per Bash call**, so every command runs identically on macOS, Linux, and
   Windows — no `||` chaining, no heredocs, no `2>/dev/null`. Silence on a missing ref comes from
   `--quiet`, not a redirect.
@@ -106,7 +107,7 @@ evidence, a risk or a decision. Do not restate the request.
 **Filling the plan.** *What changes* is one row per commit 0e listed, plus a row for each branch
 that would be deleted. *Decisions I made for you* carries the resolved `[BASE]` and which probe
 resolved it — guessing there merges into the wrong branch, so the user should see it. *How it runs*
-is one line: `--no-ff merge on [BASE], then git branch -d. Local only: no push, no fetch.` *Verify*
+is one line: `--no-ff merge on [BASE], then git branch -d. Then it asks about a push and other follow-ups.` *Verify*
 is the ancestry check, `git merge-base --is-ancestor [BRANCH] [BASE]`.
 
 A dirty tree or a leftover worktree still stops the run at 0c/0d. Do not fold either into the plan
@@ -388,13 +389,90 @@ Deleted:  [BRANCH]
           [BRANCH]-st1   (orchestrate worktree sub-branch)
 
 Local only — nothing was pushed.
-  Push when ready:  git push origin [BASE]
   Undo the merge:   git reset --hard [BASE_SHA]   (while on [BASE])
 ```
 
 Drop the sub-branch line when there were none; list any branch you preserved with git's reason. If
 0e found the branch already merged, say so in place of the `Merged:` line rather than printing zero
 commits as if work landed, and drop the undo line — there was no merge to undo.
+
+Then go straight to PHASE 5, in the same message.
+
+---
+
+## PHASE 5: Ask What Might Be Forgotten
+
+People forget the small things around a merge. **Look first, then ask. Always ask, even after a typo fix,
+and never do any of it unasked.**
+
+### 5a. Look
+
+Read-only, and quick. A command that fails or a tool that is missing → leave that item out.
+
+```bash
+git remote -v
+```
+```bash
+git status -sb
+```
+```bash
+git describe --tags --abbrev=0
+```
+```bash
+git log --oneline [last tag]..[BASE]
+```
+
+If the remote is on GitHub and `gh` is installed:
+
+```bash
+gh repo view --json description,latestRelease
+```
+
+Compare these with what landed (0e's log and diff):
+
+| Item | Worth asking when |
+|---|---|
+| Push | there is a remote, and `[BASE]` is ahead of it |
+| Version tag | the repo already uses tags, and something a user would notice landed since the last one. Part of the push's item when there is a remote |
+| Release page | the repo already has release pages, or something was removed since the last tag. Part of the tag's item |
+| README, or other docs in git | they describe something that this merge changed, or miss something new that a user needs |
+| Repo description | it says something that is no longer true |
+| A step the project asks for | its `CLAUDE.md` or README lists something to do after a release or a merge |
+
+**Suggest the tag's number, with the reason in a few words:** something was removed or works differently
+→ first number up; something new → middle number up; only fixes → last number up. Follow the style of the
+existing tags. Wording and typo fixes alone do not need a new tag.
+
+### 5b. Ask
+
+At most **3 items**, most important first, one plain line each: what, why, and your advice. More than 3 →
+ask the top 3 and end with `Smaller things: [N]. Ask me to list them.`
+
+```
+Before we call it done:
+1. Fix the README? It still says the old command. I'd do it.
+2. Push to GitHub and tag it 2.1.0, with a release page? There is a new feature since 2.0.0. I'd do it.
+3. Update the repo description? It still says "five skills". I'd do it.
+
+Reply "yes to all", the numbers you want, or "no".
+```
+
+- **Plain words.** Say "push to GitHub" or "push it online", not `main` or `origin`. No command names, no
+  explanations of how you checked.
+- **Each item must work if it is the only one chosen.** One needs another → make them one item. A tag
+  carries its commits with it, so with a remote it is "Push it, and tag it 2.1.0", never a separate line.
+- **Do not review the code here.** That was done before the merge. This is only about what surrounds it.
+- **Only what you found.** Never fill the list up, never list what is fine, and do not repeat something the
+  user already asked for or already turned down in this session.
+- **Nothing found** → one line, and still one question: `Nothing else looks out of date. Push it to
+  GitHub?` With no remote, or nothing to push: `Nothing else looks out of date. Anything you want to add?`
+- **Already asked to push or tag with the merge?** Ask about the others first, so they can go out together.
+
+### 5c. Do what they chose
+
+Only the items they said yes to, in this order: file fixes (committed, message in the repo's style), push,
+tag, release page, description. Check each one afterwards, for example that the remote has the commit, and
+report one line each. No answer is not a yes. A push that is refused is reported, never forced.
 
 ---
 

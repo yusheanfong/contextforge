@@ -6,7 +6,7 @@ that stay true to the code.
 ```
 /forge-contextmap   → write the project docs and an architecture diagram   (start here)
 /forge-orchestrate  → plan, build, check and commit a feature
-/forge-merge        → land the finished branch, prove it landed, delete it
+/forge-merge        → land the finished branch, delete it, and ask about what you may have forgotten
 /forge-diagnose     → find the root cause of a bug without changing code
 /forge-audit        → find code that can be deleted or made simpler
 /forge-summary      → plain-English catch-up on this session, or this codebase, with a link to the diagram
@@ -46,7 +46,9 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    it with proof, the reviewer rechecks the rejections once, and whatever is still disputed comes to you.
 6. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
    another, you are asked which is right.
-7. **You merge.** `/forge-merge` lands it locally. Nothing is ever pushed for you.
+7. **You merge.** `/forge-merge` lands it locally, then asks about things that are easy to forget: a push, a
+   version tag, a release page, an outdated README or repo description. At most three short questions, and
+   nothing leaves your computer until you say yes.
 
 ## What it keeps in your project
 
@@ -152,7 +154,8 @@ claude plugin marketplace remove contextforge
 
 ## For maintainers
 
-Each skill installs alone, so no skill may read another skill's files. Text that several need is
+Each skill installs alone, so no skill may need another skill's files to work. `/forge-summary` runs the
+diagram check from `/forge-contextmap` when it is there, and says so when it is not. Text that several need is
 duplicated between `<!-- forge:shared-block NAME -->` markers. Change one copy, change them all, then:
 
 ```bash
