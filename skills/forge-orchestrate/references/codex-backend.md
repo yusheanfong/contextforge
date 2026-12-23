@@ -1,5 +1,8 @@
 # Codex backend — planning council + execution via `codex exec`
 
+> **No longer supported.** This backend still runs, but gets no more fixes or updates. The Claude
+> backend is the supported path.
+
 Read this only when `[BACKEND] = codex`. It replaces Phase 4's Agent-tool dispatch with the `codex`
 CLI and extends Phase 1 with the planning council (§C3). Everything else in `SKILL.md` — the graph
 slice, the doc slice, the 3c payload, the gate runner, the 5b reviewer, the commit policy — is used
