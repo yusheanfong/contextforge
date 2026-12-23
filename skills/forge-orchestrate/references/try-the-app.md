@@ -19,6 +19,10 @@ report.
 | `missing` — only the real one exists | do not start the app. `NOT TRIED — no test version` |
 | `not confirmed`, or there is no such file | read the start command and settings in the code, say in the plan what you believe, and ask |
 
+**When the user confirms the test setup, write it down.** Their "go" to a plan whose `Try it:` line names
+it counts. Set the line to `ready` or `not needed` before 5e, and correct anything beside it that the
+work made untrue. Otherwise the next session asks the same thing again.
+
 **What makes it unsafe to assume:** a database, login, payment, email or message service, upload, or any
 web address that is not this computer. One of those with no separate test setting means `missing`.
 

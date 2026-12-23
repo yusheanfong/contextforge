@@ -42,7 +42,7 @@ status, `agent_id`, `commit_sha`), check results, files changed, rejected findin
 | [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
 | [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5f |
 | [`references/try-the-app.md`](references/try-the-app.md) | the `Try it:` line (1c), and 5e |
-| [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when `doc/` exists |
+| [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when the project is released somewhere |
 
 ---
 
@@ -303,6 +303,10 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Test first, for any new behaviour or bug fix: write the test, run it, and watch it fail for the
   right reason (the behaviour is missing, not a typo or import error). Then write the code and run it
   again. If there is no test runner, or the change is docs, config or styling only, say so instead.
+- Test what the user would notice, once: the success criterion, the likely mistake, and anything that
+  could lose data or money or open the real version. Never write a test that repeats the source (a copy
+  of the stylesheet, a settings table or a list of names): it breaks on every edit and catches nothing.
+  How a screen looks is checked with a screenshot, not a test.
 - Keep lint/style clean — match the project's existing conventions.
 - UI subtasks: use ONLY doc/design-brief.md tokens and components — no ad-hoc hex values, font
   sizes, spacing values, or one-off components. Need something new? Report it; don't invent it.
@@ -427,8 +431,10 @@ list, and the checks below.
    (Doc paths in this brief are absolute too.)
 2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
    comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
+   A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
 3. **Over-engineering** — walk the list above and return a delete-list. Never list a test, or a file
-   the success criterion needs.
+   the success criterion needs. One exception: a test that repeats the source, or checks exactly what
+   another test already checks.
 4. **Design** — UI subtask with a `doc/design-brief.md`: every colour, font size, spacing and radius
    is one of its tokens, and every component is one of its components.
 
@@ -458,6 +464,10 @@ gone. Then re-run 5a and 5b.
 **Stop when the same check fails twice.** One failure gets one fix attempt. If that check fails
 again, stop, explain what was tried, and ask. If each round fails a *different* check, stop after 3
 rounds in total. Secrets never enter this loop.
+
+**Small leftovers do not stop the build.** If the tests pass and what is left after the fix cannot
+change what the app does, lose data or weaken safety (a test for looks, a name, a wording), go on and
+list it in the report under `Left open`. Unsure whether it is small → it is not.
 
 A design value the subtask truly needs goes into `doc/design-brief.md` first, with the user's
 agreement. Never hardcode it.
@@ -528,8 +538,10 @@ changes what a person sees, try that action again.
    it would catch, and the cheapest that works, in this order: a rule in the linter or type checker the
    project already has, a test, a line in `CLAUDE.md`. Do not add it. The user decides, and it is then a
    request like any other. Once a check exists, delete the lines it covers.
-4. **Release readiness**, only if `doc/` exists: write `doc/release-readiness.md` per
-   [`references/release-readiness.md`](references/release-readiness.md).
+4. **Release readiness**, only if `doc/` exists and the project is released somewhere: it has a CI file,
+   a Dockerfile, a hosting or app-store setup, or its docs name one. Then write
+   `doc/release-readiness.md` per [`references/release-readiness.md`](references/release-readiness.md).
+   An app that only runs on the user's own computer gets no such file.
 5. **Commit the documents**, so the branch ends clean and `/forge-merge` does not stop on them. Skip
    under `[NO_COMMIT]`. Stage by name only: `.gitignore` if step 1 changed it, and the docs steps 1–4
    wrote **that git already tracks** (`git ls-files -- CLAUDE.md doc`). A doc git does not track is the
@@ -565,6 +577,7 @@ changes what a person sees, try that action again.
    Tried it: [action — WORKS / BROKEN, with the proof, one per line / NOT TRIED — reason]
    Final review: [model — N found: N fixed, N rejected, N for you / not done — reason / skipped]
    Rejected findings: [finding — why it was wrong], or "none"
+   Left open: [small thing not fixed — why it is safe to leave], or "none"
    Notes:   [N added to doc/code-notes.md / none]
    Docs:    [files refreshed / unchanged / not refreshed — reason]
    Diagram: [path / unchanged / skipped — reason]

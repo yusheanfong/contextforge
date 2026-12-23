@@ -28,7 +28,8 @@ Update the file regardless of whether `[TASK]` came from the list:
   `[TASK]` (semantic match on the title/goal, not an exact string match). If one matches:
   - tick its `- [ ] done` → `- [x] done`
   - tick ONLY the acceptance-criteria boxes the gates actually verified: `test added` ← tests gate
-    passed, `no errors` ← lint gate passed, `works as expected` ← the success-criterion check
+    passed, `no errors` ← lint gate passed (no lint tool in the project: the syntax check passed and 5e
+    saw no console errors), `works as expected` ← the success-criterion check
     passed, `meets PRD requirement` ← the reviewer's spec check passed. Leave anything unverified
     unticked — never fake a check.
 - **v1 flat format**: find the incomplete `[ ]` line that best matches `[TASK]`; tick it
