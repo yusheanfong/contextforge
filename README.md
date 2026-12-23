@@ -9,7 +9,7 @@ that stay true to the code.
 /forge-merge        → land the finished branch, prove it landed, delete it
 /forge-diagnose     → find the root cause of a bug without changing code
 /forge-audit        → find code that can be deleted or made simpler
-/forge-summary      → plain-English catch-up on this session, or this codebase
+/forge-summary      → plain-English catch-up on this session, or this codebase, with a link to the diagram
 ```
 
 ## Quickstart
@@ -91,7 +91,7 @@ checks that the line exists. No proof, no arrow.
 | `sync` | contextmap | refresh the docs after changing code some other way |
 | `--new` | contextmap | start with an interview, even if there is code already |
 | `<path>`, `--quick` | audit | limit the sweep, or skip confirming each candidate |
-| `session`, `project` | summary | recap this session (the default), or explain the codebase |
+| `session`, `project` | summary | recap this session (the default), or explain the codebase and how its parts fit together. Both link the diagram and warn when it is out of date |
 
 With no arguments, `/forge-orchestrate` offers the next task in `doc/task-list.md`.
 
