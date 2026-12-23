@@ -26,6 +26,7 @@ needed: the content comes from reading the code.
 | `doc/security.md` | `project:security` | where login, tokens, permissions and input checks happen |
 | `doc/app-flow.md` | `project:app-flow` | entry points, then screens, routes or steps in order |
 | `doc/design-brief.md` | `project:design-brief` | UI components and theme or token files that exist |
+| `doc/how-to-check.md` | `project:how-to-check` | the start command and its ready sign, the 3–6 main actions as *do this → see this*, and how to stop |
 | `doc/backend-schema.md` | `project:backend-schema` | tables or collections with real fields, and what reads and writes them |
 
 `doc/code-notes.md` has no markers. `/forge-orchestrate` adds to it as it builds; SYNC only removes a

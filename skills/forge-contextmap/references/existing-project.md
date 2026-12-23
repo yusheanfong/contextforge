@@ -35,6 +35,8 @@ Here's what I understand from reading the code:
 **Starts at**: [entry points]
 **Patterns it follows**: [2–4, each with an example path]
 **Features I can see**: [F1..Fn with priorities — this becomes your PRD]
+**Test version**: [is there one, separate from the real version people use? What you saw in the settings,
+and what the app can reach: database, payments, email. Say `missing` if only the real one exists]
 **Not read**: [folders or areas, or "nothing skipped"]
 
 What did I get wrong, and what is missing?
@@ -68,6 +70,10 @@ in the code.
 Create `doc/code-notes.md` with the reasons already in the code's own comments that a newcomer would
 need: workarounds, odd limits, "do not change this because". Copy the reason; leave the comment in the
 code.
+
+Fill `doc/how-to-check.md` with what the user confirmed about the test version. Never open a `.env` file to
+find out: read which settings the code asks for. If the answer is `missing`, offer to add a first task to
+`doc/task-list.md`: separate test and real settings, and a start command that can only reach the test side.
 
 ## E4. Draw the diagram
 

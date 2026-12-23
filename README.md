@@ -40,11 +40,13 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    side in separate checkouts.
 3. **Check.** Lint, tests, a secret scan and a read-only reviewer, for every part. A leaked secret blocks
    the commit. If the same check fails twice, it stops and asks you.
-4. **Second opinion.** Another model reviews the whole branch once. Claude fixes each finding or rejects
+4. **Try it.** Claude starts the test version of your app, uses the new feature and shows you proof, such as
+   a screenshot. It never touches the real version.
+5. **Second opinion.** Another model reviews the whole branch once. Claude fixes each finding or rejects
    it with proof, the reviewer rechecks the rejections once, and whatever is still disputed comes to you.
-5. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
+6. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
    another, you are asked which is right.
-6. **You merge.** `/forge-merge` lands it locally. Nothing is ever pushed for you.
+7. **You merge.** `/forge-merge` lands it locally. Nothing is ever pushed for you.
 
 ## What it keeps in your project
 
@@ -54,12 +56,18 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 | `doc/prd.md`, `doc/task-list.md` | features, and the build order. Yours: only task ticks are written for you |
 | `doc/architecture.md`, `solution-structure.md`, `domain-model.md`, `api-contract.md`, `app-flow.md`, `coding-standard.md`, `security.md` | how the project works. `design-brief.md` and `backend-schema.md` join them when there is a UI or a backend |
 | `doc/code-notes.md` | why the code is the way it is, grouped by file |
+| `doc/how-to-check.md` | how to start and try the test version, and what must never be touched |
+| `doc/mistakes.md` | what reviews caught. The same kind twice, and an automatic check is suggested |
 | `doc/diagram/architecture.html` | the main parts and how data moves between them. Open it in a browser |
 | `doc/progress.txt`, `doc/changelog.txt` | what was done, and when |
 
 **These files stay out of git.** ContextForge adds `CLAUDE.md` and `doc/` to `.gitignore`, so people who
 clone your repo do not get them. That also means git is not backing them up. To share them with a team
 instead, remove that block and add this line to `.gitignore`: `# ContextForge docs are shared on purpose`.
+
+**A test version and a real version.** Claude only ever runs the test version: made-up data, fake payments.
+New projects with a database, logins or payments get a first task that sets up the two. If there is no
+test version, or Claude cannot tell which one it is looking at, it does not start the app, and says so.
 
 **No comments in code.** Agents use clear names, and put reasons the code cannot show in
 `doc/code-notes.md`, where both you and the next agent can read them. Comments that tools need, such as

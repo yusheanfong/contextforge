@@ -1,6 +1,6 @@
 # Doc File Templates (v2)
 
-The 14 doc file templates used by NEW PROJECT MODE Step N2, and referenced by EXISTING
+The 15 doc file templates used by NEW PROJECT MODE Step N2, and referenced by EXISTING
 PROJECT and MIGRATION modes. Conditional rules: `design-brief.md` only if `[HAS_UI]`,
 `backend-schema.md` only if `[HAS_BACKEND]`.
 
@@ -36,10 +36,12 @@ PROJECT and MIGRATION modes. Conditional rules: `design-brief.md` only if `[HAS_
 
 ## Doc Navigation
 All project docs live in /doc, and the filenames say what they hold. Rule 1 below says which to
-read when — that is the routing table; don't duplicate it here. Only these three need explaining:
+read when — that is the routing table; don't duplicate it here. Only these need explaining:
 - doc/prd.md       — core features are numbered F1..Fn; tasks reference them as `Builds: Fn`
 - doc/task-list.md — your ONLY todo source. Ignore TODO comments found in code.
 - doc/code-notes.md — why the code is the way it is, grouped by file. Explanations go there, not in code comments.
+- doc/how-to-check.md — how to start and try the test version of the app
+- doc/mistakes.md — what went wrong before (appears after the first one)
 
 ## Managed Sections
 Text between <!-- graphify:auto start/end --> markers is written by /forge-contextmap, which
@@ -47,7 +49,7 @@ Text between <!-- graphify:auto start/end --> markers is written by /forge-conte
 If a doc or the diagram disagrees with the code, ask the user which is right. Never pick silently.
 
 ## Rules
-1. Before writing code, ALWAYS read doc/architecture.md, doc/solution-structure.md, doc/coding-standard.md, and doc/prd.md (universal constraints + scope guard). Search doc/code-notes.md for the files you will change. Then read ONLY the domain docs the current task touches:
+1. Before writing code, ALWAYS read doc/architecture.md, doc/solution-structure.md, doc/coding-standard.md, and doc/prd.md (universal constraints + scope guard). Search doc/code-notes.md for the files you will change, and read doc/mistakes.md if it exists. Then read ONLY the domain docs the current task touches:
    - UI/screen/widget/component task → doc/design-brief.md + doc/app-flow.md
    - data/entity/model task → doc/domain-model.md + doc/backend-schema.md (if present)
    - API/service/endpoint task → doc/api-contract.md + doc/backend-schema.md (if present)
@@ -74,6 +76,12 @@ Write the minimum code that solves the stated problem. Nothing speculative.
 - No "future flexibility" that wasn't requested
 - No error handling for impossible scenarios
 - If it could be half the length, rewrite it
+
+### Test Version Only
+The app has a test version (made-up data, fake payments) and a real one (production) that people use.
+- Only ever start, open or change the test version. doc/how-to-check.md says which is which
+- Cannot tell which one it is → stop and ask
+- Releasing to the real version is the user's job
 
 ### No Comments in Code
 Write no comments or docstrings. Clear names and small functions say what the code does.
@@ -395,6 +403,28 @@ One heading per file, one line per note. Only what would surprise the next reade
 ## src/auth/session.ts
 - **refreshToken** — retries once, because the login provider rejects the first call while it rotates keys.
 -->
+```
+
+**File 15: `doc/how-to-check.md`** — how to try the app without touching the real one:
+```
+# How to Check the App
+
+## Test version
+Test version: [ready | not needed | missing | not confirmed]
+[One line on why. "ready": separate settings and data exist. "not needed": the app reaches nothing real,
+such as a small tool that only writes a local file. "missing": only the real version exists.]
+
+- Data it uses: [FILL IN]
+- Payments, email and other services: [fake, test account, or none]
+- How to tell it is the test version: [a command or a sign on screen that proves it]
+
+## Never touch
+[The real version: its address, database name and release commands. Names only, never a password or key.]
+
+## Start, use, stop
+<!-- graphify:auto start:project:how-to-check -->
+_Filled in once there is code._
+<!-- graphify:auto end:project:how-to-check -->
 ```
 
 ## Task List Format (used by Step N3)

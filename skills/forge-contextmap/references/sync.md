@@ -36,13 +36,16 @@ Read [`fence-format.md`](fence-format.md) for what each section holds.
 
 1. From the changed files, pick only the sections they affect. New screen → `app-flow` and
    `design-brief`. New table → `backend-schema` and `domain-model`. New folder or moved file →
-   `solution-structure`. New main part → `architecture` and `claude-summary`. A change inside one
+   `solution-structure`. New main action, or a different start command → `how-to-check`. New main part → `architecture` and `claude-summary`. A change inside one
    function usually affects none, and that is a fine answer.
 2. Read the changed files, and enough around them to be right.
 3. Edit only the lines that are no longer true, or are missing. Leave correct lines as they are, so
    the user can see what moved.
 
-4. In `doc/code-notes.md`, look up each changed file. Moved or renamed → move its notes to the new path.
+4. `doc/code-notes.md` or `doc/how-to-check.md` missing (docs from an older version) → create it from
+   [`doc-templates.md`](doc-templates.md), with `Test version: not confirmed`. A new outside service or
+   database makes an old `not needed` or `ready` a mismatch (S4).
+5. In `doc/code-notes.md`, look up each changed file. Moved or renamed → move its notes to the new path.
    The code a note explains was removed by this change → remove the note. Never delete a note for any
    other reason: the code cannot give it back.
 

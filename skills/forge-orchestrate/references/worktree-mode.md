@@ -93,8 +93,8 @@ git merge --no-ff [BRANCH]-st<i> -m "merge [BRANCH]-st<i>: [subtask summary]"
   signals the decomposition overlapped badly, escalate to the user.
 - After all sub-branches are merged, run 5a's tests once on `[BRANCH]`: parts that pass alone can fail
   together. A failure goes to 5c.
-- Then build any subtask that was waiting on this batch. When none is left, go to **5e, the review of
-  the whole branch**, and only then to Phase 6.
+- Then build any subtask that was waiting on this batch. When none is left, go to **5e and 5f**
+  (try the app, review the whole branch), and only then to Phase 6.
 
 ---
 

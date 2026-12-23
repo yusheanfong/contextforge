@@ -119,8 +119,8 @@ verbatim in the v2 version.
 
 ### Step M8: Report
 
-First create `doc/code-notes.md` from [`references/doc-templates.md`](doc-templates.md) if it is missing,
-and do STEP 2 of `SKILL.md` (keep these files out of git).
+First create `doc/code-notes.md` and `doc/how-to-check.md` from
+[`references/doc-templates.md`](doc-templates.md) if they are missing, and do STEP 2 of `SKILL.md` (keep these files out of git).
 
 ```
 ✅ Migration to v2 complete!

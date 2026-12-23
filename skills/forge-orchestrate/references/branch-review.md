@@ -1,6 +1,6 @@
 # One review of the whole branch, by a second model
 
-Read this at 5e. Each part was already reviewed alone. This looks at the branch as one piece, where
+Read this at 5f. Each part was already reviewed alone. This looks at the branch as one piece, where
 parts can be right alone and wrong together. A different company's model misses different things.
 
 ## Which models exist
@@ -46,6 +46,7 @@ you need around the diff.
 Goal: [TASK]
 Done when: [each success criterion]
 Test output from this branch: [the real output]
+Tried in the app: [the 5e result, or NOT TRIED and why]
 Diff: [the diff, or for one too large to paste, the exact git diff command to run]
 
 Look for: behaviour that does not meet the goal; bugs; parts that disagree with each other; missing

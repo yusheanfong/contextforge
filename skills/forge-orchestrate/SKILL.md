@@ -1,14 +1,14 @@
 ---
 name: forge-orchestrate
-description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, has a second model review the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
+description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a second model review the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
 argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit] [--worker=<model>] [--reviewer=<model>|none]"
 ---
 
 # /forge-orchestrate — Plan, Build, Check, Commit
 
 Takes one feature request end to end: understand → plan → **stop for the user's approval** → branch
-→ workers build it → checks → commit per subtask → one review of the whole branch → refresh the docs
-→ report. After approval it runs
+→ workers build it → checks → commit per subtask → try it in the test version → one review of the
+whole branch → refresh the docs → report. After approval it runs
 hands-off, and stops only for the cases named below.
 
 `$ARGUMENTS` is the feature request, or the path to a `/forge-diagnose` handoff.
@@ -21,6 +21,8 @@ hands-off, and stops only for the cases named below.
 - **Never reports a check it did not run**, or a result it did not see (5a).
 - **A secret in the diff blocks the commit.** No retry, no exception.
 - **Never discards or commits the user's pending work.** A dirty tree gets a question.
+- **Only ever runs the test version of the app.** Never the real one that people use, and never when it
+  cannot tell which is which.
 - **No code leaves this computer unless the approved plan said so**, naming the company it goes to.
 - **When a doc or diagram disagrees with the code, ask the user.** Never pick a side silently.
 - **The user's own `CLAUDE.md` wins** over this file wherever the two differ.
@@ -38,7 +40,8 @@ status, `agent_id`, `commit_sha`), check results, files changed, rejected findin
 | [`references/task-list-formats.md`](references/task-list-formats.md) | `doc/task-list.md` exists (0b and Phase 6) |
 | [`references/worktree-mode.md`](references/worktree-mode.md) | 2+ independent subtasks, and commits are on |
 | [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
-| [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5e |
+| [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5f |
+| [`references/try-the-app.md`](references/try-the-app.md) | the `Try it:` line (1c), and 5e |
 | [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when `doc/` exists |
 
 ---
@@ -143,15 +146,17 @@ How it works: [plain words — what will change and why this way; explain a tech
    done when: [criterion]   files: [paths]   after: 1
 
 Risks: [what could go wrong, worst first]
+Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
 Models: built by [WORKER]; final review by [REVIEWER] ([sends this branch's code to <company>])
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 Check question: [one question that shows whether the riskiest part was understood]
 ```
 
-**Always include the `Models:` line**, in any plan format, and offer the other choices in a few words, so
-the user can change it in their reply. Read *Which models exist* in
-[`references/branch-review.md`](references/branch-review.md) to fill it.
+**Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
+[`references/try-the-app.md`](references/try-the-app.md). For the second, offer the other choices in a few words, so
+the user can change it in their reply, and read *Which models exist* in
+[`references/branch-review.md`](references/branch-review.md).
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -268,6 +273,7 @@ worktree has no copy of it, and a relative path there finds nothing.
 - **Always:** `doc/architecture.md`, `doc/solution-structure.md`, `doc/coding-standard.md`, and
   `doc/prd.md` if it exists (small — it's the scope guard for spec compliance)
 - **Always, but only the entries for the files being changed:** `doc/code-notes.md`
+- **Always, if it exists:** `doc/mistakes.md` (short — what went wrong before, so it is not repeated)
 - UI/screen/widget/view/component sources → `doc/design-brief.md` + `doc/app-flow.md`
   (v1 fallback: `doc/ui-guideline.md` if the project hasn't migrated)
 - controller/service/handler/endpoint/route/api sources → `doc/api-contract.md`
@@ -301,6 +307,7 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
   remove that one. A reason the code cannot show goes in your report as a NOTE.
 - Do NOT edit secrets, .env files, lockfiles, generated files or vendored code. If the subtask needs
   that, stop and report NEEDS_CONTEXT: only the user can allow it.
+- Never start, open or call the real (production) version of the app or its data. Tests use made-up data.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
 - Return: files changed, a short summary, the failing test output, the passing test output, and
@@ -462,11 +469,18 @@ git commit -m "[subtask summary]" -m "Co-Authored-By: Claude <noreply@anthropic.
 
 Never `git add -A`. If two subtasks changed the same file, commit them together.
 
-### 5e. Review the whole branch once
+### 5e. Try the app
 
-After the last subtask is committed, and before the docs. Skip only for `--reviewer=none`, or as
+After the last subtask is committed, use the feature in the **test version** of the app, following
+[`references/try-the-app.md`](references/try-the-app.md). Skip it only when nothing a person can see or
+run changed, and say so.
+
+### 5f. Review the whole branch once
+
+After 5e, and before the docs. Skip only for `--reviewer=none`, or as
 [`references/branch-review.md`](references/branch-review.md) allows. Follow that file: send the branch,
-prove or reject each finding, recheck the rejections once, and give what is left to the user.
+prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix changes what
+a person sees, try that action again.
 
 ---
 
@@ -498,10 +512,18 @@ prove or reject each finding, recheck the rejections once, and give what is left
    `doc/changelog.txt` (`Date | Change | Description`), and tick the task list per
    [`references/task-list-formats.md`](references/task-list-formats.md) when there is one. Test
    counts follow 5a's rule.
-3. **Release readiness**, only if `doc/` exists: write `doc/release-readiness.md` per
+3. **Learn from mistakes**, only if `doc/` exists. For each accepted finding, and each time 5e found
+   something broken, add a line to `doc/mistakes.md` (create it if missing):
+   `Date | Kind of mistake | Where | What catches it now: a test, a rule, or nothing`.
+
+   **The same kind twice, with nothing that catches it → suggest one automatic check** in the report: what
+   it would catch, and the cheapest that works, in this order: a rule in the linter or type checker the
+   project already has, a test, a line in `CLAUDE.md`. Do not add it. The user decides, and it is then a
+   request like any other. Once a check exists, delete the lines it covers.
+4. **Release readiness**, only if `doc/` exists: write `doc/release-readiness.md` per
    [`references/release-readiness.md`](references/release-readiness.md).
-4. **Commit the documents**, so the branch ends clean and `/forge-merge` does not stop on them. Skip
-   under `[NO_COMMIT]`. Stage only the files steps 1–3 wrote, by name. Leave out any the project
+5. **Commit the documents**, so the branch ends clean and `/forge-merge` does not stop on them. Skip
+   under `[NO_COMMIT]`. Stage only the files steps 1–4 wrote, by name, and never `doc/proof/`. Leave out any the project
    ignores (`git check-ignore -q <path>` exits `0`); by default that is all of them. Nothing to
    stage → no commit.
 
@@ -510,10 +532,10 @@ prove or reject each finding, recheck the rejections once, and give what is left
    ```
 
    Run `git status --porcelain` and name anything this run left behind.
-5. **Clean up worktrees** per [`references/worktree-mode.md`](references/worktree-mode.md). Do this on
+6. **Clean up worktrees** per [`references/worktree-mode.md`](references/worktree-mode.md). Do this on
    every early stop too, but a worktree holding uncommitted work is reported and left in place, never
    removed.
-6. **Report** what this session observed:
+7. **Report** what this session observed:
 
    ```
    ✅ /forge-orchestrate complete — [TASK]
@@ -531,11 +553,14 @@ prove or reject each finding, recheck the rejections once, and give what is left
      SAST        [clean / N findings / skipped — reason]
      over-eng    [clean / N deleted]
 
+   Tried it: [action — WORKS / BROKEN, with the proof, one per line / NOT TRIED — reason]
    Final review: [model — N found: N fixed, N rejected, N for you / not done — reason / skipped]
    Rejected findings: [finding — why it was wrong], or "none"
    Notes:   [N added to doc/code-notes.md / none]
    Docs:    [files refreshed / unchanged / not refreshed — reason]
    Diagram: [path / unchanged / skipped — reason]
+
+   Suggested check: [the repeated mistake, and what would catch it — leave out if none]
 
    Next: review the branch, then run /forge-merge to land it.
    ```

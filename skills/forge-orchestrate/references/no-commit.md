@@ -15,6 +15,7 @@ Read this only when `--no-commit` was passed. Everything in `SKILL.md` applies e
   Out of scope — <path> also carries earlier changes ("<whose, or that subtask's goal>").
   Review only the hunks belonging to THIS subtask, and never delete-list the earlier work.
   ```
+- **5e and 5f still run**, on the working tree.
 - **Phase 6** still refreshes the docs and records progress, and leaves those changes uncommitted.
 - **The report** says `Mode: --no-commit — changes left in your working tree` in place of the branch
   and commits.

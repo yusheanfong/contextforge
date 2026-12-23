@@ -53,7 +53,7 @@ If `[HAS_UI]` is false, skip this question and do not create `doc/design-brief.m
 
 ### Step N2: Scaffold All Files
 
-Use the Write tool to create each file from the templates in [`references/doc-templates.md`](doc-templates.md) (File 1–File 14). Replace `[GOAL]`, `[TECH_STACK]`, `[FEATURES]`, `[DESIGN_SYSTEM]` with the gathered values. Do not skip any file (except the two conditional ones: `design-brief.md` only if `[HAS_UI]`, `backend-schema.md` only if `[HAS_BACKEND]`).
+Use the Write tool to create each file from the templates in [`references/doc-templates.md`](doc-templates.md) (File 1–File 15). Replace `[GOAL]`, `[TECH_STACK]`, `[FEATURES]`, `[DESIGN_SYSTEM]` with the gathered values. Do not skip any file (except the two conditional ones: `design-brief.md` only if `[HAS_UI]`, `backend-schema.md` only if `[HAS_BACKEND]`).
 
 ### Step N3: Generate Draft Engineering Plan (task list)
 
@@ -63,6 +63,13 @@ Based on `[GOAL]`, `[TECH_STACK]`, and `[FEATURES]`, generate a realistic phased
 - Explicit build order — task numbering `N.M` + `Depends on` lines.
 - Every task links a PRD feature (`Builds: Fn`) where applicable.
 - Every task carries the four standard acceptance criteria, with "works as expected" made specific to the task.
+
+- **Test version and real version, from the start.** If the app will have a database, logins, payments,
+  email or any outside service, put a task in Phase 1 that everything using them depends on: *"Separate the
+  test version from the real version"*. Done when each has its own settings and data, the normal start
+  command opens the test version with made-up data, the app shows which version it is, and it refuses to
+  start the test version with real settings. Otherwise write `Test version: not needed` in
+  `doc/how-to-check.md`.
 
 Write it to `doc/task-list.md`, then present it (together with the `doc/app-flow.md` draft) to the user:
 
@@ -91,6 +98,7 @@ Files created:
   doc/coding-standard.md
   doc/security.md
   doc/code-notes.md       ← why the code is the way it is; filled in as you build
+  doc/how-to-check.md     ← how to try the test version, never the real one
   doc/task-list.md        ← APPROVED engineering plan, your master to-do
   doc/changelog.txt
   doc/progress.txt

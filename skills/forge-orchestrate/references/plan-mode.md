@@ -69,7 +69,8 @@ line each under *Decisions I made for you*.
 - **Decisions I made for you** — assumptions from 0c, the option chosen and those rejected, the branch
   name, and from a diagnosis handoff the fix direction it set.
 - **How it runs** also names the models, per *Which models exist* in
-  [`branch-review.md`](branch-review.md), and says if code is sent to another company.
+  [`branch-review.md`](branch-review.md), and says if code is sent to another company. Add how the
+  feature will be tried, per [`try-the-app.md`](try-the-app.md).
 - **How it runs** — the branch, one commit per subtask (or `--no-commit`), the checks this project
   has, and that the docs refresh at the end.
 - **Verify** — each subtask's success criterion, as commands.
