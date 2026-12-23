@@ -1,6 +1,6 @@
 ---
 name: forge-summary
-description: Plain-English catch-up in two modes (/forge-summary). `session` — the default — recaps what THIS session has done, what is next, and what is still open, checked against git and doc/. `project` explains what the codebase is, from its README and docs. Report-only — never writes, never commits, never judges the code. Triggers include "/forge-summary", "/forge-summary project", "catch me up", "where are we", "recap this session", "what have we done so far", "summarize what we did", "what is this codebase", "explain this repo".
+description: Plain-English catch-up in two modes (/forge-summary). `session` — the default — recaps what THIS session has done, what is next, and what is still open, checked against git and doc/. `project` explains what the codebase is and how its parts fit together, from its README, docs and architecture diagram. Both link the diagram and say if it is out of date. Report-only — never writes, never commits, never judges the code. Triggers include "/forge-summary", "/forge-summary project", "catch me up", "where are we", "recap this session", "what have we done so far", "summarize what we did", "what is this codebase", "explain this repo", "show me the architecture".
 argument-hint: "[session | project]"
 allowed-tools: Read, Grep, Glob, Bash
 ---
@@ -11,7 +11,10 @@ Two questions, two modes:
 
 - **`session`** (the default) — *what have we done, and what is next?* Reads this session, then
   checks it against what git and `doc/` actually say.
-- **`project`** — *what is this codebase?* Reads the README and the docs. Never reads the session.
+- **`project`** — *what is this codebase, and how does it fit together?* Reads the README, the docs and
+  the architecture diagram. Never reads the session.
+
+Both end up pointing at the diagram, so the reader can look as well as read.
 
 Reads `$ARGUMENTS` as the mode.
 
@@ -46,6 +49,36 @@ Take the leading bare word of `$ARGUMENTS`. It is a subcommand, the same shape a
   ```
 
 Then run **only** that mode's section. Do not announce the mode; the output says which it is.
+
+---
+
+## THE DIAGRAM — both modes
+
+`/forge-contextmap` draws it. This skill only shows it: never draw, redraw or correct it here.
+
+1. **Glob `doc/diagram/architecture.html`.** Missing → the line is
+   `Diagram: none yet — /forge-contextmap draws one once there is code`. Skip the rest.
+2. **Read `doc/diagram/architecture.json`**: its boxes, and its arrows with their labels. Never read the
+   `.html`; it is large and says the same.
+3. **Is it still true?** `[SKILL]` is the folder holding this file. If
+   `[SKILL]/../forge-contextmap/scripts/check-diagram.mjs` and `doc/diagram/architecture.proof.json` both
+   exist, run this from the project root. It only reads:
+
+   ```bash
+   node "[SKILL]/../forge-contextmap/scripts/check-diagram.mjs" doc/diagram/architecture.json doc/diagram/architecture.proof.json .
+   ```
+
+| Result | The line to print |
+|---|---|
+| `PROVEN` | `Diagram: [link] — everything drawn is still in the code` |
+| `NOT PROVEN` | `Diagram: [link] — out of date: [the parts or connections named, by label]. Run /forge-contextmap sync` |
+| it could not run | `Diagram: [link] — not checked against the code` |
+
+`[link]` is a Markdown link with the file's **absolute** path. Use labels, never ids.
+
+**The check cannot see a part that was never drawn.** If this session, the docs or a recent commit
+message shows a main part that has no box, add `; not drawn yet: [part]. Run /forge-contextmap sync`.
+Do not search the code for one.
 
 ---
 
@@ -95,6 +128,7 @@ Then use **Glob** to see which of these exist, and the **Read tool** to read the
 - whatever this session was working *on*, when there is one: the active plan file under the
   harness's plan directory (`~/.claude/plans/`), `doc/plan-*.md`, `doc/diagnosis-*.md`,
   `doc/release-readiness.md`
+- the diagram, as *The diagram* above says
 
 Read nothing else. This is a recap, not an investigation — do not open source files to check whether
 a change was correct. **Where the recall and the repo disagree, the repo wins and the disagreement is
@@ -108,6 +142,7 @@ result, attribute it ("the test run reported 12 passing") rather than stating it
 ```
 Now
   [1–2 lines: where things stand]
+  [the Diagram line]
 
 Done
   [what actually changed — one line each]
@@ -134,6 +169,7 @@ Never read the session in this mode. Glob first, then read only what is there:
 
 - `README.md` — first, and usually the best source
 - `doc/prd.md` (the goal and the feature list), `doc/architecture.md`, `doc/solution-structure.md`
+- the diagram, as *The diagram* above says. No diagram → describe the parts from the docs
 - when there is no `doc/`: whatever manifests exist — `package.json`, `pyproject.toml`, `go.mod`,
   `Cargo.toml`, `*.csproj`, `.claude-plugin/*.json`
 - what is being worked on now:
@@ -154,7 +190,10 @@ How it's built
   [language, framework, key dependencies — what is actually in the manifests]
 
 How it's laid out
+  [the main parts and what moves between them, in plain sentences that follow the diagram's arrows:
+   "The page sends each expense to the server, which saves it in the database"]
   [the handful of directories that matter, and what lives in each]
+  [the Diagram line]
 
 Where it stands
   [what recent commits are working on; maturity if the docs say]
@@ -188,6 +227,7 @@ normal chat output.
 | "The docs don't exist — I'll offer to scaffold them" | `/forge-contextmap` writes docs. This one only reads them. Say what was missing and stop. |
 | "It probably passed" | Then it doesn't go in. Say what was observed, or say you don't know. |
 | "I'll mention the pipeline stage it stopped at" | The reader asked for plain English. Say what happened, not which stage. |
+| "The diagram is out of date — I'll redraw it" | Say so and name `/forge-contextmap sync`. Drawing is that skill's job. |
 | Reaching for `Write` or `Edit` | Neither is in `allowed-tools`, and neither is in scope. |
 | "One more section would make this clearer" | Five. A sixth section is the thing that makes it unreadable. |
 | Session mode drifting into what the codebase is | That's `project`. Different question, different run. |
@@ -200,13 +240,15 @@ normal chat output.
    mode, and an unrecognized word prints the ignore line and still runs session mode.
 2. Every "Done" line matches something in `git log`, `git status` or this session's own record.
 3. In a repo with no `doc/`, both modes still print and name what was missing.
-4. `git status --porcelain` is identical before and after the run — nothing was written.
+4. With a diagram, its line has a link that opens. With one box's code changed, the line says
+   `out of date` and names that box. With no diagram, the line says so.
+5. `git status --porcelain` is identical before and after the run — nothing was written.
 
 ---
 
 ## NOTES
 
-- **Boundary with `/forge-contextmap`:** contextmap *writes* the docs.
+- **Boundary with `/forge-contextmap`:** contextmap *writes* the docs and draws the diagram.
   `/forge-summary project` only reads and explains them. Overlapping words, opposite verbs.
 - **Boundary with `/forge-audit`:** audit judges the code and returns a delete-list.
   `/forge-summary` judges nothing.
