@@ -1,4 +1,4 @@
-# CD release-readiness report (Phase 6, step 5)
+# CD release-readiness report (Phase 6, step 4)
 
 Read this at Phase 6. Write `doc/release-readiness.md`.
 

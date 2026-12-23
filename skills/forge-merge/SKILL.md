@@ -25,7 +25,7 @@ normal case. **This command commits** — one merge commit on the base branch, l
   never a silent commit.
 - **Never re-runs `/forge-orchestrate`'s gates.** They ran at commit time and you reviewed the branch.
 - **Never prints a check it didn't run.** Every report line reflects a real command's exit status.
-- **No graph needed.** This reasons about git refs, not code. It runs in any git repo.
+- **Runs in any git repo.** It reasons about git refs, not code.
 - **One git command per Bash call**, so every command runs identically on macOS, Linux, and
   Windows — no `||` chaining, no heredocs, no `2>/dev/null`. Silence on a missing ref comes from
   `--quiet`, not a redirect.
@@ -52,63 +52,55 @@ one whose directory is still present can hold `[BRANCH]`. Nothing past 0e runs: 
 PHASE 3 deletes.
 
 <!-- forge:shared-block plan-mode -->
-**Governing rule — the plan describes the work and the decisions, never the machinery that will
-execute it.** The machinery is whatever executes *this* plan: this skill's own stage numbers —
-whichever spelling it uses, `PHASE 3` or `STEP 1` — plus gate names, worktrees, the planning
-council, slice scripts and subagent dispatch. None of it belongs in the plan, except as at
-most one line under *How it runs*. Naming the subject matter is a different thing and stays
-allowed: a plan whose subject *is* a phased skill still names the sections it edits. A summary of
-this skill's own pipeline is not a plan — it is the wall of words the user cannot read.
+**The plan describes the work and the decisions, never the pipeline that will run it.** No stage
+numbers, gate names, worktrees, scripts or subagents, except as one line under *How it runs*. A plan
+whose subject *is* a phased skill may still name the sections it edits.
 
-**These six headings are the harness's own slots, not a second set layered on top.** Where the
-plan-mode instructions ask for a Context section, a recommended approach, the critical files named,
-and a verification section: *Context* is that section, *What changes* is the approach and its
-*Files* column is the critical-files requirement, and *Verify* is the verification section. Emit
-one shape, never both — two heading sets compounding is what produces the wall of words.
+**If the user's own `CLAUDE.md` sets a plan format, it wins wherever the two differ.**
 
-**The same holds for the harness's process.** Its plan workflow prescribes Explore agents and then
-a Plan agent before writing. The steps this skill just ran *are* that exploration, already scoped,
-so do not spawn those agents to repeat work already done. Where this skill states its own rule
-about subagents, outside this block, that rule governs.
+These headings already fill the harness's Context, approach, critical-files and verification slots,
+so write one set, never both. The steps this skill just ran are the exploration: do not spawn
+Explore or Plan agents to repeat them, unless this skill says otherwise outside this block.
 
 Write the plan file with exactly these headings, in this order:
 
 ```
-## Context
-1–2 sentences: what was asked and why it needs doing.
+## How it works
+Plain words, for someone who has not read the code: what was asked, what will change, and why this
+way. Explain a technical term in one line the first time it appears.
 
 ## What changes
 | # | Change | Done when | Files |
-One row per unit of work. One line per row — never wrap a cell.
+One row per unit of work, one line per row.
 
 ## Decisions I made for you
-One line each: the choice, and the alternative rejected. Write "none" if there were none.
+One line each: the choice, and the alternative rejected. "none" if there were none.
+
+## Risks
+What could go wrong, worst first, one line each.
 
 ## How it runs
-At most 4 lines total: branch/commits, gates, parallelism, what stays untouched.
+At most 4 lines: branch and commits, checks, what stays untouched.
 
 ## Verify
 The exact commands that prove it worked.
 
 ## Not doing
-Explicit out-of-scope list.
+What is out of scope.
+
+## Check question
+One question that shows whether the user understood the riskiest part.
 ```
 
-Length: as short as it can be while staying detailed and easy to understand, and no longer. There
-is no word count — prefer a table to prose, and cut any sentence that repeats what a table already
-says, but never cut evidence or a decision to hit a length. The governing rule above already bans
-what actually makes these plans long. Never restate the request back at the user. Anything the user
-has to decide goes under *Decisions I made for you* — never buried in prose, where it is missed.
+Keep it as short as it can be and still be clear. Prefer a table to prose, cut repeats, never cut
+evidence, a risk or a decision. Do not restate the request.
 
-Two procedural rules:
-
-- **ExitPlanMode is the approval.** Do not ask a second confirmation question about *this plan*,
-  in chat, before or after it. Where this skill has its own checkpoint covering the same ground,
-  that checkpoint's content becomes the plan body and ExitPlanMode asks its question. A later
-  checkpoint over content the plan could not have carried — something this skill only drafts after
-  approval — is a different question and is still asked.
-- **On approval, resume at the phase named below** and re-run anything the read-only pass could
-  only approximate.
+- **ExitPlanMode is the approval.** Do not ask for approval of *this plan* a second time. The check
+  question is not an approval: if the user approves without answering it, go ahead; if they answer
+  and the answer is off, explain that part again before building. A later checkpoint over content the
+  plan could not have carried is a different question and is still asked.
+- **On approval, resume at the phase named below** and re-run anything the read-only pass could only
+  approximate.
 <!-- /forge:shared-block plan-mode -->
 
 **Filling the plan.** *What changes* is one row per commit 0e listed, plus a row for each branch
@@ -261,8 +253,8 @@ go to PHASE 2 — verification and cleanup are still what you want.
 
    **`--no-ff` is load-bearing.** It puts `[BRANCH]` into `[BASE]`'s ancestry — what PHASE 2 checks
    and what lets `git branch -d` accept the delete. `--squash` produces the same files but leaves
-   the branch *not* an ancestor, so deleting would need `-D`. A fast-forward mints no commit, so
-   `/forge-contextmap`'s post-commit hook never fires and the graph goes stale.
+   the branch *not* an ancestor, so deleting would need `-D`. A fast-forward leaves no merge
+   commit, so the feature could not be undone in one step.
 
 4. **On conflict** (the merge exits non-zero and reports conflicted paths):
 
@@ -370,7 +362,7 @@ PHASE 3 is git's own backstop on the deletion, not an independent second opinion
    - **`cannot delete branch '…' used by worktree at '…'`** — housekeeping. Report the path and carry
      on with the sweep; one stubborn sub-branch is not a reason to abandon the cleanup.
    - **`the branch '…' is not fully merged`** — a **finding**, and the reason this sweep exists.
-     `/forge-orchestrate`'s 5e merge-back never completed for that subtask, so committed work on the
+     `/forge-orchestrate`'s merge-back never completed for that subtask, so committed work on the
      sub-branch never reached `[BRANCH]` and therefore never reached `[BASE]`. Print what is
      stranded and leave the branch alone — it is the only copy:
 

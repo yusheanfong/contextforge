@@ -1,6 +1,6 @@
 # Doc File Templates (v2)
 
-The 13 doc file templates used by NEW PROJECT MODE Step N2, and referenced by EXISTING
+The 15 doc file templates used by NEW PROJECT MODE Step N2, and referenced by EXISTING
 PROJECT and MIGRATION modes. Conditional rules: `design-brief.md` only if `[HAS_UI]`,
 `backend-schema.md` only if `[HAS_BACKEND]`.
 
@@ -21,37 +21,40 @@ PROJECT and MIGRATION modes. Conditional rules: `design-brief.md` only if `[HAS_
 ## Tech Stack
 [TECH_STACK]
 
-## Key Architecture (from Graphify)
+## Key Architecture
 <!-- graphify:auto start:project:claude-summary -->
-(empty until the first /forge-contextmap sync)
+(filled in once there is code)
 <!-- graphify:auto end:project:claude-summary -->
 
 ### Notes
 <!-- User-owned. Sync never touches anything below the end marker.
-     Put architecture prose the graph can't derive here — what a module is FOR,
+     Put what the code can't say here — what a module is FOR,
      why a decision was made, non-obvious data flow.
-     Do NOT write it inside the fence above: fence content is regenerated
-     wholesale on every sync and prose there is destroyed. -->
+     Do NOT write it between the markers above: that part is rewritten
+     whenever the code changes. -->
 [FILL IN]
 
 ## Doc Navigation
 All project docs live in /doc, and the filenames say what they hold. Rule 1 below says which to
-read when — that is the routing table; don't duplicate it here. Only these two need explaining:
+read when — that is the routing table; don't duplicate it here. Only these need explaining:
 - doc/prd.md       — core features are numbered F1..Fn; tasks reference them as `Builds: Fn`
 - doc/task-list.md — your ONLY todo source. Ignore TODO comments found in code.
+- doc/code-notes.md — why the code is the way it is, grouped by file. Explanations go there, not in code comments.
+- doc/how-to-check.md — how to start and try the test version of the app
+- doc/mistakes.md — what went wrong before (appears after the first one)
 
-## Graph Sync
-Sections marked <!-- graphify:auto start:... --> are auto-populated by /forge-contextmap sync.
-Edit ONLY outside these markers — content inside is overwritten on sync.
-When Graphify runs for the first time (after code exists), run /forge-contextmap sync to populate.
+## Managed Sections
+Text between <!-- graphify:auto start/end --> markers is written by /forge-contextmap, which
+/forge-orchestrate runs after each feature. Edit ONLY outside the markers.
+If a doc or the diagram disagrees with the code, ask the user which is right. Never pick silently.
 
 ## Rules
-1. Before writing code, ALWAYS read doc/architecture.md, doc/solution-structure.md, doc/coding-standard.md, and doc/prd.md (universal constraints + scope guard). Then review doc/task-list.md and graphify-out/GRAPH_REPORT.md to decide which domain docs the current task touches, and read ONLY those:
+1. Before writing code, ALWAYS read doc/architecture.md, doc/solution-structure.md, doc/coding-standard.md, and doc/prd.md (universal constraints + scope guard). Search doc/code-notes.md for the files you will change, and read doc/mistakes.md if it exists. Then read ONLY the domain docs the current task touches:
    - UI/screen/widget/component task → doc/design-brief.md + doc/app-flow.md
    - data/entity/model task → doc/domain-model.md + doc/backend-schema.md (if present)
    - API/service/endpoint task → doc/api-contract.md + doc/backend-schema.md (if present)
    - auth/permission task → doc/security.md
-2. Implement ONLY the next task in doc/task-list.md whose "Depends on" tasks are all done.
+2. A direct request from the user comes first. Otherwise take the next task in doc/task-list.md whose "Depends on" tasks are all done, and only that one.
 3. Update doc/progress.txt after every completed task.
 4. Update doc/changelog.txt after every change (format: Date | Change | Description).
 5. Follow doc/solution-structure.md exactly — no structural changes.
@@ -62,10 +65,9 @@ When Graphify runs for the first time (after code exists), run /forge-contextmap
 ## Coding Rules
 
 ### Think Before Coding
-State assumptions before acting. If uncertain, ask — don't guess.
-- Multiple interpretations → present them, don't silently pick one
+- Unclear, and a wrong guess is expensive (data loss, auth, payments, many files) → stop and ask
+- Unclear, but cheap to undo → state the assumption in one line and proceed
 - Simpler approach exists → say so and push back
-- Confused by a requirement → name what's confusing, stop, ask
 
 ### Simplicity First
 Write the minimum code that solves the stated problem. Nothing speculative.
@@ -74,6 +76,19 @@ Write the minimum code that solves the stated problem. Nothing speculative.
 - No "future flexibility" that wasn't requested
 - No error handling for impossible scenarios
 - If it could be half the length, rewrite it
+
+### Test Version Only
+The app has a test version (made-up data, fake payments) and a real one (production) that people use.
+- Only ever start, open or change the test version. doc/how-to-check.md says which is which
+- Cannot tell which one it is → stop and ask
+- Releasing to the real version is the user's job
+
+### No Comments in Code
+Write no comments or docstrings. Clear names and small functions say what the code does.
+- A reason the code cannot show goes in doc/code-notes.md, under the file's path
+- Keep only what a tool reads: lint and type directives, licence headers, doc comments the project's
+  own lint or doc build requires
+- Leave existing comments alone, unless your change makes one false: then fix or remove that one
 
 ### Surgical Changes
 Touch only what the task requires. Match existing style.
@@ -98,6 +113,11 @@ For multi-step tasks, state a brief plan with a verify step per step:
 ```
 <!-- /forge:shared-block source-doc-map -->
 
+**The user's global rules come first.** If their own `~/.claude/CLAUDE.md` (already in your context)
+covers a section under `## Coding Rules`, leave that section out here: it already applies to every
+project. Write only what is missing. Leave out `## Coding Rules` itself if nothing is left. Everything
+above it is about this project and always stays.
+
 Note: rules 1/6/7 reference `design-brief.md` / `backend-schema.md`. When the corresponding doc
 isn't created, drop the *reference*, not the whole line — and never by deleting every line that
 contains the filename. Rule 1's sub-bullets and rules 6/7 are separate cases:
@@ -111,7 +131,7 @@ contains the filename. Rule 1's sub-bullets and rules 6/7 are separate cases:
 **Renumber the remaining rules so they run 1..n with no gaps.** A rules list that jumps from 5 to 8
 tells every agent reading it that something was lost.
 
-**File 2: `doc/prd.md`** — fully user-owned, no graph fence:
+**File 2: `doc/prd.md`** — fully user-owned, no managed section:
 
 ```
 # Product Requirements
@@ -133,7 +153,7 @@ tells every agent reading it that something was lost.
 # App Flow
 
 <!-- graphify:auto start:project:app-flow -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:app-flow -->
 
 ## Entry Point
@@ -162,7 +182,7 @@ Single source of truth for look & feel. Consistency over novelty — every scree
 tokens and components. No randomness.
 
 <!-- graphify:auto start:project:design-brief -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:design-brief -->
 
 ## Color Tokens
@@ -215,7 +235,7 @@ values, or one-off components. Need something new? Add it HERE first, then use i
 # Backend Schema
 
 <!-- graphify:auto start:project:backend-schema -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:backend-schema -->
 
 ## Storage
@@ -246,7 +266,7 @@ See doc/security.md — roles, ownership filters, and data-protection rules live
 [TECH_STACK]
 
 <!-- graphify:auto start:project:architecture -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:architecture -->
 
 ## Architecture Style
@@ -268,7 +288,7 @@ _No graph data yet. Run /forge-contextmap sync after adding source code to auto-
 # Domain Model
 
 <!-- graphify:auto start:project:domain-model -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:domain-model -->
 
 ## Enums
@@ -287,7 +307,7 @@ _No graph data yet. Run /forge-contextmap sync after adding source code to auto-
 # API Contract
 
 <!-- graphify:auto start:project:api-contract -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:api-contract -->
 
 ## Endpoints
@@ -306,7 +326,7 @@ _No graph data yet. Run /forge-contextmap sync after adding source code to auto-
 [TECH_STACK]
 
 <!-- graphify:auto start:project:solution-structure -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:solution-structure -->
 
 ## Root Layout
@@ -327,7 +347,7 @@ Follow this structure exactly. Do not invent new layers or folders.
 ## Language: [TECH_STACK]
 
 <!-- graphify:auto start:project:coding-standard -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:coding-standard -->
 
 ## Rules
@@ -343,7 +363,7 @@ _No graph data yet. Run /forge-contextmap sync after adding source code to auto-
 # Security Model
 
 <!-- graphify:auto start:project:security -->
-_No graph data yet. Run /forge-contextmap sync after adding source code to auto-populate this section._
+_Filled in once there is code._
 <!-- graphify:auto end:project:security -->
 
 ## Roles
@@ -376,6 +396,40 @@ Project initialized. No tasks completed yet.
 
 ## Summary
 Waiting to begin Phase 1.
+```
+
+**File 14: `doc/code-notes.md`** — no managed section:
+```
+# Code Notes
+Why the code is the way it is. The code itself carries no explanatory comments: the reasons are here.
+One heading per file, one line per note. Only what would surprise the next reader.
+
+<!-- Example:
+## src/auth/session.ts
+- **refreshToken** — retries once, because the login provider rejects the first call while it rotates keys.
+-->
+```
+
+**File 15: `doc/how-to-check.md`** — how to try the app without touching the real one:
+```
+# How to Check the App
+
+## Test version
+Test version: [ready | not needed | missing | not confirmed]
+[One line on why. "ready": separate settings and data exist. "not needed": the app reaches nothing real,
+such as a small tool that only writes a local file. "missing": only the real version exists.]
+
+- Data it uses: [FILL IN]
+- Payments, email and other services: [fake, test account, or none]
+- How to tell it is the test version: [a command or a sign on screen that proves it]
+
+## Never touch
+[The real version: its address, database name and release commands. Names only, never a password or key.]
+
+## Start, use, stop
+<!-- graphify:auto start:project:how-to-check -->
+_Filled in once there is code._
+<!-- graphify:auto end:project:how-to-check -->
 ```
 
 ## Task List Format (used by Step N3)

@@ -53,7 +53,7 @@ If `[HAS_UI]` is false, skip this question and do not create `doc/design-brief.m
 
 ### Step N2: Scaffold All Files
 
-Use the Write tool to create each file from the templates in [`references/doc-templates.md`](doc-templates.md) (File 1–File 13). Replace `[GOAL]`, `[TECH_STACK]`, `[FEATURES]`, `[DESIGN_SYSTEM]` with the gathered values. Do not skip any file (except the two conditional ones: `design-brief.md` only if `[HAS_UI]`, `backend-schema.md` only if `[HAS_BACKEND]`).
+Use the Write tool to create each file from the templates in [`references/doc-templates.md`](doc-templates.md) (File 1–File 15). Replace `[GOAL]`, `[TECH_STACK]`, `[FEATURES]`, `[DESIGN_SYSTEM]` with the gathered values. Do not skip any file (except the two conditional ones: `design-brief.md` only if `[HAS_UI]`, `backend-schema.md` only if `[HAS_BACKEND]`).
 
 ### Step N3: Generate Draft Engineering Plan (task list)
 
@@ -63,6 +63,13 @@ Based on `[GOAL]`, `[TECH_STACK]`, and `[FEATURES]`, generate a realistic phased
 - Explicit build order — task numbering `N.M` + `Depends on` lines.
 - Every task links a PRD feature (`Builds: Fn`) where applicable.
 - Every task carries the four standard acceptance criteria, with "works as expected" made specific to the task.
+
+- **Test version and real version, from the start.** If the app will have a database, logins, payments,
+  email or any outside service, put a task in Phase 1 that everything using them depends on: *"Separate the
+  test version from the real version"*. Done when each has its own settings and data, the normal start
+  command opens the test version with made-up data, the app shows which version it is, and it refuses to
+  start the test version with real settings. Otherwise write `Test version: not needed` in
+  `doc/how-to-check.md`.
 
 Write it to `doc/task-list.md`, then present it (together with the `doc/app-flow.md` draft) to the user:
 
@@ -90,6 +97,8 @@ Files created:
   doc/solution-structure.md
   doc/coding-standard.md
   doc/security.md
+  doc/code-notes.md       ← why the code is the way it is; filled in as you build
+  doc/how-to-check.md     ← how to try the test version, never the real one
   doc/task-list.md        ← APPROVED engineering plan, your master to-do
   doc/changelog.txt
   doc/progress.txt
@@ -97,76 +106,11 @@ Files created:
 Next steps:
 1. Fill in [FILL IN: ...] placeholders in /doc files
 2. Start coding — Claude will follow these docs automatically
-3. Once you have source code, run /forge-contextmap sync to populate graph sections
+3. The managed sections fill themselves in as /forge-orchestrate builds. After changing code
+   any other way, run /forge-contextmap sync
 ```
 
-### Step N4: Install Post-Commit Hook
+### Step N4: Keep the docs out of git
 
-After creating all files, install the post-commit hook.
-
-**First resolve `[PYTHON_CMD]`** — NEW PROJECT MODE has no earlier step that does. Follow the
-`python-cmd` shared block in [`references/sync.md`](sync.md) Step S1.
-
-One relaxation applies **here only**: the installer below is **stdlib-only** — no networkx, no
-graphify. So if every ladder candidate fails its `import networkx` check, do **not** hard-stop the
-way sync and audit do; fall back to any interpreter that answers `python --version` or
-`python3 --version` and continue. On stock macOS there is no `python` at all and `python3` is 3.9,
-which is perfectly adequate for this script — guessing `python` would simply fail.
-
-The hook **body** is POSIX `sh` and stays that way — git runs hooks through its own bundled shell on
-every platform, including git-for-windows. What must not be shell is the *installer*: `mkdir -p` and
-`chmod +x` do not exist outside a POSIX shell. Write this to `graphify-out/.forge_hook_install.py`
-with the **Write tool**, run it, then delete it:
-
-```python
-"""Install the contextmap post-commit hook. Cross-platform, stdlib only."""
-import os
-import stat
-import sys
-from pathlib import Path
-
-HOOK = r'''#!/bin/sh
-# contextmap: refresh the knowledge graph after each commit.
-# Failures are logged to graphify-out/.hook.log — never silenced.
-command -v graphify >/dev/null 2>&1 || exit 0
-mkdir -p graphify-out
-{
-  echo "--- $(date) ---"
-  graphify update .
-} >> graphify-out/.hook.log 2>&1 &
-'''
-
-hooks = Path(".git/hooks")
-if not hooks.parent.is_dir():
-    print("Not a git repository — skipping hook install.")
-    sys.exit(0)
-hooks.mkdir(parents=True, exist_ok=True)
-
-path = hooks / "post-commit"
-if path.exists() and "contextmap" not in path.read_text(encoding="utf-8"):
-    print(f"{path} already exists and is not ours — leaving it alone.")
-    print("Add this line to it manually:  graphify update . >> graphify-out/.hook.log 2>&1 &")
-    sys.exit(0)
-
-path.write_text(HOOK, encoding="utf-8", newline="\n")  # LF endings — sh cannot parse CRLF
-if os.name != "nt":  # no-op on Windows; git-for-windows ignores the exec bit
-    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-print(f"Installed {path}")
-```
-
-```bash
-[PYTHON_CMD] graphify-out/.forge_hook_install.py
-```
-
-Three things the old hook got wrong, all fixed above — do not reintroduce them:
-
-- It ran `python -m graphify . --update`, which **matches no released graphify CLI**. The command is
-  `graphify update .`.
-- It sent both stdout and stderr to `/dev/null`, so that failure was **completely invisible**. The
-  graph silently stopped updating on every commit with no error anywhere. Output now appends to
-  `graphify-out/.hook.log`.
-- It was written without forcing LF line endings. A CRLF hook file makes `sh` fail with
-  `bad interpreter` on Windows.
-
-Add `graphify-out/.hook.log` to `.gitignore` if `graphify-out/` is not already ignored. If the graph
-ever looks stale, that log is the first place to check.
+Do STEP 2 of `SKILL.md`, and add its line to the message above. In a folder that is not a git repo yet,
+write the `.gitignore` block anyway, so the first commit does not include these files.

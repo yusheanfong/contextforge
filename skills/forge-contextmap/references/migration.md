@@ -10,8 +10,7 @@ reworded — content is moved, never rewritten.**
 
 Read every file in `doc/` plus `CLAUDE.md`. Note which v1 docs exist, which have
 `<!-- graphify:auto -->` fences, and where user content lives (outside fences). Also detect
-`[HAS_UI]` / `[HAS_BACKEND]` — from the graph if `graphify-out/graph.json` exists, otherwise from
-source-file extensions and doc contents.
+`[HAS_UI]` / `[HAS_BACKEND]` from the source files and the docs.
 
 Announce:
 
@@ -27,16 +26,15 @@ All your existing content is preserved verbatim.
 - `## Idea Overview` — seed from the `## Goal` section of the existing `CLAUDE.md` (or
   task-list.md's `## Goal`). If neither exists, ask the user for the goal (enhance + approve, as in
   [`references/new-project.md`](new-project.md) N1 Question 1).
-- `## Core Features` — infer F1..Fn with priorities from the existing task list, docs, and graph
-  (if present). Present the inferred list for confirmation/correction before writing (same exchange
-  style as [`references/new-project.md`](new-project.md) N1 Question 3).
+- `## Core Features` — infer F1..Fn with priorities from the existing task list, docs and code.
+  Present the inferred list for confirmation or correction before writing (same exchange style as [`references/new-project.md`](new-project.md) N1 Question 3).
 - `## Out of Scope` — `[FILL IN]` placeholder.
 
 ### Step M3: Create `doc/app-flow.md`
 
-Use the doc/app-flow.md template from [`references/existing-project.md`](existing-project.md) Step E7. If `graphify-out/graph.json` exists, populate the
-`project:app-flow` fence from detected entry points/screens/routes; otherwise leave the fence with
-the "no graph data yet" placeholder. Draft `## User Journeys` from the confirmed P0 features.
+Use the doc/app-flow.md template from [`references/doc-templates.md`](doc-templates.md) File 3, and fill
+its managed section from the code per [`references/fence-format.md`](fence-format.md). Draft
+`## User Journeys` from the confirmed P0 features.
 
 ### Step M4: Create `doc/design-brief.md` (absorbs `ui-guideline.md`)
 
@@ -54,7 +52,7 @@ Only if `[HAS_UI]` OR `doc/ui-guideline.md` exists:
 
 ### Step M5: Create `doc/backend-schema.md`
 
-Only if `[HAS_BACKEND]`: standard template ([`references/doc-templates.md`](doc-templates.md) File 5); populate the fence from the graph if present.
+Only if `[HAS_BACKEND]`: standard template ([`references/doc-templates.md`](doc-templates.md) File 5); fill its managed section from the code.
 
 ### Step M6: Upgrade `doc/task-list.md` in place
 
@@ -99,21 +97,20 @@ verbatim in the v2 version.
 ### Step M7: Upgrade `CLAUDE.md`
 
 - Add the `<!-- contextforge:format v2 -->` marker under the title.
-- Replace the `## Doc Navigation` and `## Rules` sections with the v2 versions ([`references/doc-templates.md`](doc-templates.md)
+- Replace the `## Doc Navigation`, `## Rules` and `## Graph Sync` sections with the v2 versions ([`references/doc-templates.md`](doc-templates.md)
   File 1), keeping the conditional lines consistent with `[HAS_UI]`/`[HAS_BACKEND]`.
-- Keep `## Goal`, `## Tech Stack`, `## Key Architecture`, `## Graph Sync`, `## Coding Rules`, and
+- Keep `## Goal`, `## Tech Stack`, `## Key Architecture`, `## Coding Rules`, and
   ANY sections the user added themselves — preserved verbatim, untouched.
 - **`## Key Architecture` needs one structural fix.** v1 put hand-written architecture prose inside
-  the `project:claude-summary` fence, where sync destroys it on the next run (see
-  [`references/fence-format.md`](fence-format.md)). While preserving the content verbatim, **split it**: graph-derived
-  facts (god nodes, communities, entry points) stay inside the fence; every hand-written line moves
+  the `project:claude-summary` fence, which sync rewrites (see
+  [`references/fence-format.md`](fence-format.md)). While preserving the content verbatim, **split it**: facts read
+  from the code (main parts, entry points) stay inside the fence; every hand-written line moves
   below the `end` marker under a new `### Notes` heading. Not a rewrite — the same lines, relocated.
   Show the user the split before writing, and name it in the M8 report:
   ```
-  ## Key Architecture (from Graphify)
+  ## Key Architecture
   <!-- graphify:auto start:project:claude-summary -->
-  **God nodes**: ...
-  **Communities**: ...
+  **Main parts**: ...
   **Entry points**: ...
   <!-- graphify:auto end:project:claude-summary -->
 
@@ -122,6 +119,12 @@ verbatim in the v2 version.
   ```
 
 ### Step M8: Report
+
+First create `doc/code-notes.md` and `doc/how-to-check.md` from
+[`references/doc-templates.md`](doc-templates.md) if they are missing. Offer to add the template's
+`### Test Version Only` and `### No Comments in Code` rules to `CLAUDE.md` if neither it nor the
+user's global `~/.claude/CLAUDE.md` has them. Then do STEP 2
+of `SKILL.md` (keep these files out of git).
 
 ```
 ✅ Migration to v2 complete!
@@ -142,5 +145,5 @@ Deleted (with your OK):
 
 Guarantee: every task line and every user-authored doc line was preserved verbatim.
 Next: review the "Depends on: none" defaults in doc/task-list.md and fill in real dependencies,
-then run /forge-contextmap sync (if you have a graph) to refresh the new fences.
+then run /forge-contextmap sync to fill the new managed sections.
 ```

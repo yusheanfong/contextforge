@@ -37,9 +37,6 @@ Reads `$ARGUMENTS` as the issue to diagnose.
   code) or `[Likely]` (inference from evidence you can cite — name the evidence). `[Guessing]`
   never appears in a handoff: if that's the honest tag, the diagnosis isn't done — keep
   investigating, or record it as an **open question**, clearly separated from findings.
-- Unlike `/forge-orchestrate` and `/forge-audit`, this command does **not** require
-  `graphify-out/graph.json`. It uses the graph when present and greps when not — a bug is never
-  blocked behind a graph build.
 
 ---
 
@@ -50,8 +47,7 @@ Reads `$ARGUMENTS` as the issue to diagnose.
    unchanged, PHASE 5's presentation format is replaced, and PHASE 6's write is deferred.
 
 1. `$ARGUMENTS` is the issue. If empty, ask the user what's broken and stop until answered.
-2. Check whether `graphify-out/graph.json` exists → set `[HAS_GRAPH]`. Do not hard-stop either way.
-3. Derive `[SLUG]` from the issue: kebab-case, ≤5 words (e.g. `checkout-500-on-empty-cart`).
+2. Derive `[SLUG]` from the issue: kebab-case, ≤5 words (e.g. `checkout-500-on-empty-cart`).
 
 ## PHASE 1: Interrogate Before Exploring
 
@@ -86,12 +82,18 @@ Skip anything already answered in `$ARGUMENTS`. Never re-ask what the user alrea
 ## PHASE 3: Locate & Trace
 
 1. If `doc/` exists, read `doc/architecture.md` and `doc/solution-structure.md` first — the map
-   `/forge-contextmap` already built. Reuse it instead of rebuilding it.
-2. If `[HAS_GRAPH]`, read `graphify-out/graph.json` to scope which modules can plausibly be
-   involved, then read only those files. Otherwise grep outward from the error string or symptom.
+   `/forge-contextmap` already built. Then search `doc/code-notes.md` for the suspect files: it holds
+   the reasons the code itself does not explain. A doc is a lead; confirm it in the code.
+2. Search outward from the error string or symptom, and read only the files that can plausibly be
+   involved.
 3. Trace **backward**: where does the bad value originate? What called this with it? Keep walking up
    until you reach the source. The fix belongs at the source, not at the symptom.
-4. Record evidence for every step as `path` → `symbol` (function/class/method), with a line number
+4. **Compare with something that works.** Find similar code in this repo that behaves correctly, read
+   it in full, and list every difference, however small. Do not assume "that can't matter".
+5. **Several parts involved?** (screen → API → database, build → sign → deploy) Check what goes into
+   and comes out of each join in **one** run, using a probe script, logs or verbose flags. That shows
+   *where* it breaks before you ask why.
+6. Record evidence for every step as `path` → `symbol` (function/class/method), with a line number
    only as a hint. An unsourced claim does not go in the handoff.
 
 ## PHASE 4: Hypothesize & Rule Out
@@ -147,4 +149,8 @@ they reject it, loop back to PHASE 3 or PHASE 4 with the new information.
 | Reaching for `Edit` | Not in `allowed-tools`, and not in scope. |
 | "Can't easily check, I'll assume X" | Assuming IS guessing. Read the code, run a probe, or ask the user — those are the only three moves. |
 | "It's [Likely] because it makes sense" | [Likely] requires citable evidence, not plausibility. No evidence = open question, not a finding. |
+| "It works over there, so this part is fine" | Then compare the two and list the differences. Back to PHASE 3. |
 | "Fourth fix idea might work" | Three dead hypotheses = architectural question. Raise it with the user (PHASE 4.4). |
+
+*Comparing with working code and checking each join are adapted from superpowers (obra/superpowers,
+MIT, © 2025 Jesse Vincent).*

@@ -7,7 +7,7 @@ is fully described in `SKILL.md` and does not need this file.
 Each parallel subtask gets its own isolated checkout + sub-branch, so overlapping edits can never
 collide in a shared index. This is the preferred path for real parallelism.
 
-This file covers four points in the pipeline: dispatch (Phase 4), commit (5d), merge-back (5e), and
+This file covers four points in the pipeline: dispatch (Phase 4), commit (5d), merge-back, and
 cleanup (Phase 6).
 
 ---
@@ -34,8 +34,15 @@ create.
 
 Then dispatch worker `i` with its payload (Phase 3) **plus** the absolute worktree path, instructing
 it: "Make ALL edits and run ALL commands under `<worktree abs path>` — that is your isolated
-checkout. Do not touch any other directory." Workers in the same batch run fully in parallel with
-zero shared mutable state.
+checkout. Do not edit any other directory. The docs listed above live in the main checkout: read them
+there, never edit them."
+
+**A worktree holds only what git tracks.** Ignored files (`doc/`, `CLAUDE.md`, `.env`, installed
+packages such as `node_modules`) are missing from it. If the checks need installed packages, run the
+project's own install command inside the worktree. Never copy a `.env` in: if a check cannot run
+without one, ask the user.
+
+Workers in the same batch run fully in parallel with zero shared mutable state.
 
 Both halves of Phase 5 need that same path:
 
@@ -46,7 +53,7 @@ Both halves of Phase 5 need that same path:
   reviewer reports `VERDICT: PASS` on an empty diff.
 
 After a worker passes its gates, its subtask is committed **on its sub-branch inside its worktree**
-(5d below), then merged back (5e).
+(5d below), then merged back.
 
 ---
 
@@ -57,9 +64,12 @@ so these commits CAN run in parallel — there is no shared index. Stage only th
 files (never `git add -A`):
 
 ```bash
-git -C ../<repo>-st<i> add [exact files this worker reported]
-git -C ../<repo>-st<i> commit -m "[concise subtask summary]"
+cd <worktree abs path> && git add [exact files this worker reported]
+cd <worktree abs path> && git commit -m "[concise subtask summary]"
 ```
+
+Never write it as `git -C <path> commit`. Many people have a setting that asks before `git commit`, and
+that form slips past it.
 
 End every commit message with:
 
@@ -67,11 +77,11 @@ End every commit message with:
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
-Record the sub-branch + commit SHA in the subtask state. Merge-back happens in 5e.
+Record the sub-branch + commit SHA in the subtask state. Merge-back comes next.
 
 ---
 
-## 5e — merge sub-branches back
+## Merge-back — bring the sub-branches together
 
 Once every subtask in a parallel batch has committed on its sub-branch, the MAIN session merges each
 sub-branch back into `[BRANCH]`, **one at a time** (serialized — merges share `[BRANCH]`'s index):
@@ -84,7 +94,10 @@ git merge --no-ff [BRANCH]-st<i> -m "merge [BRANCH]-st<i>: [subtask summary]"
 - **Conflict on merge** = two subtasks really did edit the same lines. This is now a *visible, real*
   conflict (the whole point of worktrees vs. the silent single-tree collision). Resolve it, or if it
   signals the decomposition overlapped badly, escalate to the user.
-- After all sub-branches are merged, proceed to Phase 6.
+- After all sub-branches are merged, run 5a's tests once on `[BRANCH]`: parts that pass alone can fail
+  together. A failure goes to 5c.
+- Then build any subtask that was waiting on this batch. When none is left, go to **5e and 5f**
+  (try the app, review the whole branch), and only then to Phase 6.
 
 ---
 

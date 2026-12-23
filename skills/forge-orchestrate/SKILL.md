@@ -1,348 +1,198 @@
 ---
 name: forge-orchestrate
-description: CI/CD-gated autonomous feature pipeline (/forge-orchestrate). Use when building a feature end-to-end against the knowledge graph — decompose, stop for plan approval, branch, dispatch graph-scoped worker subagents, run lint/test/secrets/over-engineering gates, commit per subtask. The `codex` subcommand (no longer supported) plans through a Claude+Codex planning council, keeps review on Claude, and hands implementation to the Codex CLI. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "/forge-orchestrate codex", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis", "plan on Claude execute on Codex", "planning council".
-argument-hint: "[codex] [feature | doc/diagnosis-*.md] [--no-commit]"
+description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a fresh Opus reviewer (or the model you name) check the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
+argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit] [--worker=<model>] [--reviewer=<model>|none]"
 ---
 
-# /forge-orchestrate — CI/CD-Gated Autonomous Feature Pipeline
+# /forge-orchestrate — Plan, Build, Check, Commit
 
-Take one feature request and run it end-to-end: parse intent → decompose → **stop for the user's
-approval** → branch → dispatch graph-scoped worker subagents → run CI quality gates → commit per
-subtask → report. The plan approval (1c) happens on **every** run. Clarifying questions are asked
-**only when the request is genuinely ambiguous**; after approval it runs hands-off.
+Takes one feature request end to end: understand → plan → **stop for the user's approval** → branch
+→ workers build it → checks → commit per subtask → try it in the test version → one review of the
+whole branch → refresh the docs → report. After approval it runs
+hands-off, and stops only for the cases named below.
 
-This is a hierarchical multi-agent pipeline (Coordinator → Worker → Critic → Synthesis) where each
-worker is fed ONLY the doc files and graph nodes its subtask touches. Context isolation is derived
-from `graphify-out/graph.json` (built by `/forge-contextmap`), not hand-curated.
+`$ARGUMENTS` is the feature request, or the path to a `/forge-diagnose` handoff.
 
-Companion to `/forge-contextmap`: contextmap builds the map, `/forge-orchestrate` uses it to execute.
-Reads `$ARGUMENTS` as the feature request, or as the path to a `/forge-diagnose` handoff.
+## CONTRACT (non-negotiable guarantees)
 
-**This command commits** (feature branch + per-subtask commits). It never tags and never merges to
-`main` — you own releases. Pass **`--no-commit`** to run the full pipeline + gates with zero git
-writes (you review the working tree and commit yourself).
+- **Nothing is built before the user approves the plan.** Every run, however small.
+- **Local commits only**, on a feature branch. Never pushes, tags, or merges to the base branch.
+  `--no-commit` makes zero git writes: changes stay in the working tree.
+- **Never reports a check it did not run**, or a result it did not see (5a).
+- **A secret in the diff blocks the commit.** No retry, no exception.
+- **Never discards or commits the user's pending work.** A dirty tree gets a question.
+- **Only ever runs the test version of the app.** Never the real one that people use, and never when it
+  cannot tell which is which.
+- **No code leaves this computer unless the approved plan said so**, naming the company it goes to.
+- **When a doc or diagram disagrees with the code, ask the user.** Never pick a side silently.
+- **The user's own `CLAUDE.md` wins** over this file wherever the two differ.
+- Run each git command as its own Bash call. `||`, heredocs and `2>/dev/null` do not work in every
+  shell this runs in.
 
-**`codex` subcommand — no longer supported.** It still runs as described here, but gets no more fixes
-or updates, so never suggest it. `/forge-orchestrate codex <feature>` plans through a two-agent **planning
-council** and hands implementation to the Codex CLI. Claude decomposes, then one read-only Codex call
-both critiques that decomposition and returns its own cut of the same task, and Claude decides — all
-before a line of code is written, because a plan flaw is cheapest to fix while it is still a plan.
-Claude stays coordinator, synthesizer, reviewer and
-final decision-maker. Everything else is identical, `--no-commit` still composes, and the main
-session still owns every git write.
+**Track across phases:** `branch`, `subtasks[]` (goal, criterion, files, deps, independent, checks,
+status, `agent_id`, `commit_sha`), check results, files changed, rejected findings.
 
-**Roles (mapped from the multi-agent blueprint):** Coordinator = intent-parse + decompose · Engineer
-= worker subagent that edits code + writes tests · QA/Critic = the CI gate runner + review loop ·
-Synthesis = final report + release-readiness.
-
-**Global state object** — track these across phases and surface them in the final report:
-`branch`, `subtasks[]` (goal, criterion, deps, independent, gate_set, status, agent_id, commit_sha,
-`slice` = the key words its graph slice was produced from, so a stale slice is visible after a
-revision), `gate_results`, `files_changed`, `commits[]`, `all_gates_pass`.
-
-Under `[BACKEND] = codex`, also `council`: `run_id`, `verdict`, `unresolved[]`. The
-council's single call is never resumed, so it holds no session id — every stored session id belongs
-to a subtask's `agent_id`.
-
-**Reference files** — read each only when its branch applies, not up front:
+**Reference files** — read each only when its row applies:
 
 | File | Read when |
 |---|---|
-| [`references/graph-slice.md`](references/graph-slice.md) | Phase 3a — always (the slice script lives there) |
-| [`references/codex-backend.md`](references/codex-backend.md) | `[BACKEND] = codex` — read right after 0d, before the council |
-| [`references/task-list-formats.md`](references/task-list-formats.md) | `doc/task-list.md` exists (Phase 0d + Phase 6) |
-| [`references/worktree-mode.md`](references/worktree-mode.md) | a batch has 2+ independent subtasks AND `[NO_COMMIT]` is false |
-| [`references/release-readiness.md`](references/release-readiness.md) | Phase 6 |
+| [`references/plan-mode.md`](references/plan-mode.md) | plan mode is active |
+| [`references/task-list-formats.md`](references/task-list-formats.md) | `doc/task-list.md` exists (0b and Phase 6) |
+| [`references/worktree-mode.md`](references/worktree-mode.md) | 2+ independent subtasks, and commits are on |
+| [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
+| [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5f |
+| [`references/try-the-app.md`](references/try-the-app.md) | the `Try it:` line (1c), and 5e |
+| [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when the project is released somewhere |
 
 ---
 
-## PHASE 0: Intent Parsing & Clarification *(Coordinator / Router)*
+## PHASE 0: Understand
 
-### 0a. Graph prerequisite — hard-stop
+### 0a. Plan mode
 
-<!-- forge:shared-block graph-hard-stop variant:orchestrate -->
-`/forge-orchestrate` is graph-driven. Use the Read tool (or a file check) for `graphify-out/graph.json`
-in the current directory.
+If you have been told to write your plan to a plan file and make no other edits, read
+[`references/plan-mode.md`](references/plan-mode.md) and follow it.
 
-If it does NOT exist, print this exact message and STOP — do nothing else (do not auto-run
-`/forge-contextmap`; the user builds the graph manually):
+### 0b. Resolve the request
 
-```
-❌ /forge-orchestrate is graph-driven and needs graphify-out/graph.json.
-Run /forge-contextmap first to build the knowledge graph, then re-run /forge-orchestrate.
-```
-<!-- /forge:shared-block graph-hard-stop -->
+Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
+[`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
+**`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`. So do plain words, such as "use carbon on medium
+for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus unless the user
+chose another.
 
-### 0a.1 Plan mode
+Then take the first that applies:
 
-If you have been told to write your plan to a plan file and make no other edits, plan mode is
-active. Read [`references/plan-mode.md`](references/plan-mode.md) and follow it — it says how far
-into Phase 0 and Phase 1 you may go, what the plan file must contain, and where the run resumes on
-approval. The graph hard-stop above still applies first.
+1. **Diagnosis handoff** — `$ARGUMENTS` names a `doc/diagnosis-*.md`. Read it. The investigation is
+   already done, so do not repeat it:
+   - `[TASK]` ← §7 *Proposed fix*, framed by §3 *Root cause*
+   - `[TASK_CRITERIA]` ← §9 *Verification*: its before/after commands are the success criterion
+   - `[BLAST_RADIUS]` ← §8, a hint for which files change
+   - `[RULED_OUT]` ← §6, passed to every worker as "do not re-investigate"
+   - Set `[FROM_DIAGNOSIS] = true` and skip 0c. If §6b lists open questions, put them to the user
+     once before going on.
+2. **Explicit request** — whatever text remains.
+3. **Next task from the plan** — no text, and `doc/task-list.md` exists: follow *Phase 0b* in
+   [`references/task-list-formats.md`](references/task-list-formats.md) and wait for confirmation.
+4. Otherwise ask `"What feature should I build?"` and wait.
 
-### 0b. Resolve the Python interpreter as `[PYTHON_CMD]`
+Store `[TASK]`, plus `[TASK_CRITERIA]` and `[TASK_FEATURE]` (its `Builds: Fn` reference) when the
+task list supplies them.
 
-<!-- forge:shared-block python-cmd variant:orchestrate -->
-Graphify is normally installed with **uv** or **pipx**, which put it in its own virtualenv. That
-venv's python has `networkx`; your system `python3` almost certainly does not. Resolving the wrong
-one is the single most common way these scripts die. Work down this list and stop at the first
-interpreter that passes step 5.
+### 0c. Ask only when it matters
 
-1. If `graphify-out/.graphify_python` exists, read it — that one line is an interpreter path graphify
-   already validated. Use it verbatim. (Recent graphify CLI versions do **not** write this file, so
-   expect it to be missing and keep going.)
-2. **uv** — ask uv where its tools live:
-   ```bash
-   uv tool dir
-   ```
-   Then try, in order, `<that dir>/graphifyy/bin/python` (macOS/Linux) and
-   `<that dir>\graphifyy\Scripts\python.exe` (Windows). A path that does not exist just errors —
-   harmless, move on.
-3. **pipx** — same idea:
-   ```bash
-   pipx environment --value PIPX_LOCAL_VENVS
-   ```
-   Try `<that dir>/graphifyy/bin/python` and `<that dir>\graphifyy\Scripts\python.exe`.
-4. Fall back to the bare interpreter. Run these as **two separate calls** — `||` is not available in
-   PowerShell 5.1, and the first that succeeds wins:
-   ```bash
-   python --version
-   ```
-   ```bash
-   python3 --version
-   ```
-5. **Verify the candidate before accepting it** — the Phase 3a slice needs them:
-   ```bash
-   [PYTHON_CMD] -c "import networkx, json"
-   ```
-   If it fails, this is the wrong interpreter — go back and try the next candidate. If **every**
-   candidate fails, print:
-   ```
-   ❌ /forge-orchestrate found no Python with networkx. Graphify installs one in its own venv —
-      try: uv tool install graphifyy   (or: pipx install graphifyy)
-   ```
-   and STOP. Always report which interpreter you settled on.
-<!-- /forge:shared-block python-cmd -->
+Look for unclear **scope**, missing **success criteria**, or an unclear **affected area**.
 
-### 0c. Graph freshness note (print, don't block)
+- A wrong guess would be expensive (data loss, auth, payments, infrastructure, many files) → ask,
+  with specific options.
+- Cheap to undo → state the assumption in one line and go on. Do not invent questions.
 
-`/forge-orchestrate` reads whatever `graph.json` currently exists — it never rebuilds it. The post-commit
-hook refreshes the graph on every `git commit`, so committed edits are already reflected.
+**Show options when they really exist.** If there are two or three sensible ways to build this that
+differ in behaviour, cost or risk, show them before the plan: one or two lines each, what each trades
+off, your recommendation first and why. Wait for the pick. If there is one sensible way, say nothing
+and plan it.
 
-Check for uncommitted changes (best-effort — ignore failure):
+### 0d. Name the branch
+
+Skip under `[NO_COMMIT]`. Slugify `[TASK]` into `[BRANCH]` = `feature/<slug>`. A diagnosis handoff
+uses `fix/<slug>`, reusing the slug from its filename. Only derive it here; Phase 2 creates it. The
+plan shows it, so it needs no question of its own.
+
+---
+
+## PHASE 1: Plan
+
+### 1a. Find the files
+
+Search the live code for the task's own words, in names and contents:
+
 ```bash
-git status --porcelain
+git ls-files
 ```
-If there are uncommitted changes that look structural (new/renamed source files), print once:
-```
-ℹ️ Uncommitted structural changes won't be in the graph slice — run /forge-contextmap sync or commit
-   first for the most accurate routing. (Workers still read live code, so this only affects which
-   files they're pointed at, not correctness.)
-```
-Do not force a sync. Continue.
-
-### 0d. Resolve the request
-
-First, parse the **backend subcommand**: if `$ARGUMENTS` starts with the bare word **`codex`**, set
-`[BACKEND] = codex` and strip that word. Otherwise `[BACKEND] = claude`. It is a subcommand, not a
-flag — same shape as `/forge-contextmap sync` — and it must be parsed first so that both
-`/forge-orchestrate codex --no-commit <feature>` and `/forge-orchestrate codex doc/diagnosis-x.md`
-resolve correctly. Under `[BACKEND] = codex`, read [`references/codex-backend.md`](references/codex-backend.md) now and run its C1
-preflight before the council; a missing `codex` binary stops the run before anything is written, and
-its other checks warn and continue.
-
-Under `[BACKEND] = codex`, first print this once and carry on — it is a notice, not a stop:
-
-```
-⚠️ Codex mode is no longer supported. It still runs, but gets no more fixes or updates.
-   Run /forge-orchestrate without `codex` for the supported path.
+```bash
+git grep -liE "<term>|<term>" -- . ":(exclude)doc" ":(exclude)graphify-out"
 ```
 
-Announce the parse in one line — `Backend: codex — Claude and Codex plan as a council, Codex
-implements.` — and continue without blocking. A feature request whose own first word is "codex" would otherwise be
-silently mis-split, and this line makes that visible in time to correct it.
+On a large repo, filter `git ls-files` by path instead of printing all of it. Open only what you need
+to tell which files the change touches. Aim for the 1–12 files that matter, most relevant first.
 
-Next, parse flags: if what remains contains **`--no-commit`**, set `[NO_COMMIT] = true`
-and strip the flag from the text. Otherwise `[NO_COMMIT] = false`. Under `[NO_COMMIT]` the pipeline
-runs every phase and gate but makes NO branch and NO commits — it leaves changes in the working
-tree for the user to review and commit.
+**Optional extra:** if `graphify-out/graph.json` already exists and `graphify` is installed,
+`graphify query "<task in a few words>"` can suggest more files. It is a hint: it misses links in
+some languages, so an empty answer means nothing. Never install, build or wait for a graph.
 
-Then resolve the request, in this order:
+### 1b. Split the work
 
-1. **Diagnosis handoff** — if `$ARGUMENTS` (flags stripped) names or resolves to a
-   `doc/diagnosis-*.md`, read that file. It is a `/forge-diagnose` handoff: a root cause already
-   established with evidence, and the investigation already done. Map it in:
-   - `[TASK]` ← §7 *Proposed fix*, framed by §1 *Root cause*
-   - `[TASK_CRITERIA]` ← §9 *Verification* — its before/after commands ARE the success criterion
-   - `[BLAST_RADIUS]` ← §8 — carry into Phase 1 as the files-touched hint for decomposition
-   - `[RULED_OUT]` ← §5/§6 — carry into every worker payload as "do not re-investigate these"
-   - Set `[FROM_DIAGNOSIS] = true`. **Skip 0e entirely** — the diagnosis session already resolved
-     the ambiguity, and re-asking is exactly the waste the handoff exists to prevent. If the
-     handoff's §6 *Open questions* section is non-empty, surface those to the user once before
-     proceeding; do not re-derive them.
-2. **Explicit request** — otherwise, if `$ARGUMENTS` (flags stripped) is non-empty, that is the
-   request.
-3. **Next task from the plan** — if `$ARGUMENTS` is empty:
-   - If `doc/task-list.md` exists → read [`references/task-list-formats.md`](references/task-list-formats.md) and follow its
-     *Phase 0d* section to pick the next eligible task. Wait for confirmation.
-   - Otherwise ask: `"What feature should I orchestrate?"` and wait.
-
-Store the request as `[TASK]`. If it came from a v2 task block, also store `[TASK_CRITERIA]`
-(its acceptance-criteria lines) and `[TASK_FEATURE]` (its `Builds:` PRD feature ref).
-
-### 0e. Ambiguity scan — the "ask only if unclear" rule
-
-**Skip this step entirely when `[FROM_DIAGNOSIS]` is true.**
-
-Evaluate `[TASK]` for genuine ambiguity: unclear **scope** (how much is in/out), missing
-**acceptance criteria** (what "done" looks like), or unclear **affected area** (which part of the
-codebase). Cross-check against the graph slice (Phase 3 tooling) and docs.
-
-- **If genuinely ambiguous** → use `AskUserQuestion` with specific options. **Never guess on real
-  ambiguity.** Wait for the answer.
-- **If clear enough to proceed** → state your assumptions in one line and continue. Do NOT
-  manufacture questions for a clear request.
-
-### 0f. Derive the feature branch name
-
-**If `[NO_COMMIT]` is true, skip this step** — no branch is created; jump to Phase 1 and ignore the
-branch references throughout.
-
-Slugify `[TASK]` into `feature/<slug>` (e.g. "create a feature where the login button works" →
-`feature/login-button-works`). Store as `[BRANCH]`.
-
-**If `[FROM_DIAGNOSIS]` is true**, use `fix/<diagnosis-slug>` instead — reuse the slug from the
-`doc/diagnosis-<slug>.md` filename so the branch, the diagnosis, and the fix all share one name.
-
-- If you are asking clarifying questions in 0e anyway, fold in a branch-name confirmation.
-- If no questions were needed, announce: `Branch: [BRANCH] — proceeding (reply to rename).` and
-  continue without blocking.
-
----
-
-## PHASE 1: Decompose / Micro-plan *(Coordinator = PM agent)*
-
-**Under `[BACKEND] = codex`, start here as normal, then run the council in 1b.** 1a's rules produce
-the decomposition; the council's single Codex call then critiques it and returns Codex's own cut of
-the same task, and 1b.4 is where you decide between them. Do not dispatch that call before the
-decomposition exists — it is the call's main input.
-
-### 1a. Decomposition rules
-
-Break `[TASK]` into an ordered list of subtasks. For each subtask record:
+Break `[TASK]` into ordered subtasks, six at most. More than six means the request should be split:
+say so. For each record:
 
 - **goal** — one line
-- **success criterion** — a verifiable check (test passes, output matches, file exists).
-  **If `[TASK_CRITERIA]` exists** (task came from a v2 task-list block, or from a diagnosis
-  handoff's §9), derive success criteria FROM those lines — don't invent parallel ones. For a
-  task-list task: the "works as expected" criterion becomes the behavioral check; "test added" is
-  already mandated by Phase 4; "no errors" maps to the lint gate; "meets PRD requirement [Fn]"
-  makes `doc/prd.md`'s feature Fn part of the spec-compliance check in 5b.1.
-- **depends on** — which earlier subtasks must finish first (or `none`)
-- **independent** — `yes` if it can run in parallel with its siblings, else `no`
-- **gate set** — which CI gates apply (default: all detected; note any to skip, e.g. docs-only edit)
+- **success criterion** — a check that can be run. Derive it from `[TASK_CRITERIA]` when that exists;
+  do not invent a parallel one. For a bug it is a test that reproduces the bug.
+- **files** — from 1a
+- **depends on** — earlier subtasks, or `none`
+- **independent** — `yes` if it can run beside its siblings
+- **checks** — which of 5a apply (default: all found)
 
-**If `[BLAST_RADIUS]` exists** (diagnosis handoff), use it as the files-touched hint — those call
-sites are known dependents of the change and usually belong in the same subtask or an explicit
-follow-up one, not scattered.
+### 1c. Show the plan and stop
 
-Initialize the global state object with these subtasks.
-
-Print the decomposition, then **stop for approval at 1c**. Under `[BACKEND] = codex` this print
-happens at 1b.4, once the plan is final:
+If the user's `CLAUDE.md` sets a plan format, use that. Otherwise:
 
 ```
-Plan for [TASK] (branch [BRANCH]):
+Plan for [TASK] (branch [BRANCH])
 
-Subtask 1: [goal]
-  success: [criterion]   depends on: none   independent: yes   gates: lint,test,audit
-Subtask 2: [goal]
-  success: [criterion]   depends on: 1      independent: no    gates: lint,test
-...
+How it works: [plain words — what will change and why this way; explain a technical term in one line]
+
+1. [goal]
+   done when: [criterion]   files: [paths]   after: none
+2. [goal]
+   done when: [criterion]   files: [paths]   after: 1
+
+Risks: [what could go wrong, worst first]
+Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
+Models: built by [WORKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
+Check question: [one question that shows whether the riskiest part was understood]
 ```
 
-### 1b. Planning council *(codex backend only — skip entirely when `[BACKEND] = claude`)*
+**Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
+[`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
+[`references/branch-review.md`](references/branch-review.md), and say in a few words that the user can
+change either model in their reply.
 
-Before any code is written, Codex reviews your decomposition. Follow
-[`references/codex-backend.md`](references/codex-backend.md) §C3 — it carries the schema, the invocation shape, the payload and
-the budget rule. **One Codex call, read-only, and there is no second one.** The dispatch is
-background (§C2); a planning call can exceed a 10-minute foreground cap, and a killed call is the
-whole budget.
+**End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
-1. **1b.0 — set up.** Pick the `run_id` and give this run its own directory,
-   `graphify-out/.orchestrate_council_<run_id>/` — never purge another run's, which may be live
-   (C3). Write the schema there. Produce a **task-level** graph slice: read
-   [`references/graph-slice.md`](references/graph-slice.md) and run its script with `[TASK]`'s key words.
-2. **1b.1 — your decomposition.** Apply 1a's rules. Don't print it yet — 1b.4 prints the final one.
-3. **1b.2 — per-subtask slices** ([`references/graph-slice.md`](references/graph-slice.md) again). These are **advisory
-   planning inputs**: Phase 3a re-runs them after the branch exists.
-4. **1b.3 — the call.** Fresh session. The payload carries your decomposition and its per-subtask
-   `FILES`, the task and its criteria, `[TASK_FEATURE]`, the diagnosis facts (`[BLAST_RADIUS]`,
-   `[RULED_OUT]`), any assumption 0e resolved, and the graph/doc/`CLAUDE.md` *paths*. It asks for two
-   things in one object: a `verdict` + `findings` on your plan, and Codex's **own** `subtasks[]` for
-   the same task. Validate the result semantically, not just against the schema.
-5. **1b.4 — decide, then print.** Incorporate or reject each finding **with the repository evidence
-   that justifies it**. Read Codex's `subtasks[]` as evidence about the shape of the work — never
-   adopt it wholesale, never discard it unread, and where you keep your own slice, say why.
-   **Re-slice every subtask you revised** — Phase 3b routes docs off the slice's `FILES`, so a stale
-   one mis-routes them. Reconcile `execution_order` against the `depends on` fields here, in the
-   decomposition, never as a silent override at dispatch time; it is returned against Codex's own
-   subtask numbers, so map it onto yours before using it to break ties. Then print the plan block
-   above.
+- **Approved** → Phase 2. "go" without answering the check question is still approval. If they answer
+  and the answer is off, explain that part again first.
+- **Changes requested** → revise, show the whole plan again, wait again.
+- **Declined** → stop.
 
-**Then go to 1c.** Every council outcome stops there; what differs is what the user is shown:
+An answer to 0b or 0c is not approval: neither showed the plan. If nobody can reply, stop with the
+plan printed. Silence is never approval.
 
-- **`verified`, or `flawed` with every finding incorporated** → the final plan.
-- **Any finding you did not incorporate, or a degraded call** → the final plan, plus Codex's
-  outstanding objection and the concrete risk it names. A rejection backed by evidence is still
-  shown: with no verifying round, nothing checked it. Never describe this as consensus.
-
-### 1c. Approval stop — every run, both backends
-
-With the plan printed, **end your turn and wait for the user's reply.** Do not create the branch,
-dispatch a worker or edit a file first. This holds however small or clear the task is, and for a
-diagnosis handoff too: a plan is cheapest to correct before any code exists, and once workers run the
-user can only correct a diff.
-
-- **Approved** → Phase 2, then hands-off from there.
-- **Changes requested** → revise the decomposition, print the whole plan again, and wait again. Under
-  `[BACKEND] = codex`, do not call the council a second time (its budget is one call); say that the
-  revision was not reviewed by Codex.
-- **Declined** → stop, and clean up via 6z.
-
-An answer to a clarifying question (0e), or a yes to which task to build (0d), is not approval of the
-plan: neither had shown it. If nobody can reply, as in a non-interactive run, stop with the plan
-printed. Silence is never approval.
-
-**After plan mode**, ExitPlanMode was this approval, so do not ask again. The one exception is in
-[`references/plan-mode.md`](references/plan-mode.md), *On approval*.
+**If the plan breaks later** — it needs a file or an approach the user did not approve — stop,
+explain, and agree the change before going on.
 
 ---
 
-## PHASE 2: Branch Setup *(enables auto-commit)*
+## PHASE 2: Branch
 
-**If `[NO_COMMIT]` is true, skip this entire phase** — no branch, no dirty-tree prompt; workers
-edit the current tree in place and the user commits later.
+Skip under `[NO_COMMIT]`.
 
-1. **Dirty-tree check** (the one legitimate blocking question):
+1. **Dirty tree?**
+
    ```bash
    git status --porcelain
    ```
-   If the tree is dirty, ASK before proceeding — stash (`git stash push -u`) or abort. Do not
-   silently discard or commit the user's pending work.
 
-   **Under `[BACKEND] = codex`, ignore this run's own scratch here.** The council (1b) writes
-   payloads, schemas and results into `graphify-out/` before this check runs, and that directory is
-   not guaranteed to be gitignored — so on a repo that tracks it, an untouched tree looks dirty and
-   you would ask the user to stash your own files. Match on the **path prefix**, not exact names:
-   `git status --porcelain` can collapse the whole untracked directory into one `?? graphify-out/`
-   line. If the user chooses to stash, exclude the run's scratch from it (or regenerate it after) —
-   `git stash push -u` would otherwise take the council state with it.
+   If anything is listed, ask: stash it (`git stash push -u`) or stop.
 
-2. **Resolve the base branch as `[BASE]`** — before the branch is created, because it is the branch's
-   start point:
+   **ContextForge's own files do not count as dirty**, and stashing them would take the docs away from
+   the workers. Its block in `.gitignore`: carry it over, and commit it first on the new branch as
+   `chore: keep local docs out of git`. An untracked `CLAUDE.md` or `doc/`: leave it where it is. The
+   docs refresh adds the block.
+
+2. **Resolve the base branch as `[BASE]`** — it is the new branch's start point:
 
    <!-- forge:shared-block base-branch -->
    Resolve the repository's base branch as `[BASE]`. It is `main` on some repos and `master` on
@@ -380,106 +230,57 @@ edit the current tree in place and the user commits later.
    with AskUserQuestion. Guessing here merges the work into the wrong branch.
    <!-- /forge:shared-block base-branch -->
 
-   If nothing resolves, print `ℹ️ Base branch not resolved — branching from HEAD and skipping the
-   merge-conflict pre-check.`, then take the HEAD fallback in step 3 and skip step 4 entirely. Never
-   block a feature on this.
+   If nothing resolves, print `ℹ️ Base branch not resolved — branching from HEAD.`, branch from HEAD
+   and skip step 4.
 
-3. **Create + checkout the branch, explicitly from `[BASE]`.** Probe first — `-b` fails hard when the
-   branch already exists, and re-running the same feature is normal:
+3. **Create the branch from `[BASE]`, by name.** Probe first:
 
    ```bash
    git rev-parse --verify --quiet refs/heads/[BRANCH]
    ```
 
-   **Exit 0 — the branch already exists.** Check it out and note it. This is a rerun and its existing
-   commits are the point, so the start point is not reconsidered:
+   - **It exists** → this is a rerun. `git checkout [BRANCH]` and say so. Re-run 1a: the files may
+     have moved on.
+   - **It does not** → check whether HEAD carries commits `[BASE]` lacks:
 
-   ```bash
-   git checkout [BRANCH]
-   ```
+     ```bash
+     git log --oneline [BASE]..HEAD
+     ```
 
-   **Non-zero — new branch.** First check whether HEAD is carrying committed work that branching
-   from `[BASE]` would leave behind:
+     Empty: `git checkout -b [BRANCH] [BASE]`. Not empty: ask whether to start from `[BASE]` or stack
+     on the current branch. A bare `git checkout -b` would quietly carry those commits into this
+     feature, and later into `[BASE]`.
 
-   ```bash
-   git log --oneline [BASE]..HEAD
-   ```
-
-   Empty is the normal case — you are on `[BASE]`, or level with it. Create the branch without
-   asking:
-
-   ```bash
-   git checkout -b [BRANCH] [BASE]
-   ```
-
-   Not empty means HEAD has commits `[BASE]` doesn't, and there is no safe default: you are either
-   sitting on a stale branch by accident, or deliberately stacking this feature on another one. Ask
-   which, then use `git checkout -b [BRANCH] [BASE]` or bare `git checkout -b [BRANCH]` to match the
-   answer.
-
-   The start point is explicit on purpose. Bare `git checkout -b [BRANCH]` branches from HEAD, so
-   running `/forge-orchestrate` from an unrelated branch quietly drags that branch's commits into the
-   feature branch — and from there into `main` when `/forge-merge` lands it. They are real commits,
-   so nothing looks broken until they show up somewhere nobody reviewed them for.
-
-4. **Merge-conflict pre-check** vs `[BASE]` (checklist: "automated merge conflict detection").
-   Best-effort throughout — a repo with no remote fails the fetch, which is fine:
+4. **Is the branch behind?** Best effort; a repo with no remote fails the fetch, which is fine.
 
    ```bash
    git fetch
    ```
-
    ```bash
    git merge-base --is-ancestor origin/[BASE] HEAD
    ```
 
-   If the fetch failed or `origin/[BASE]` does not exist, fall back to the local ref:
-
-   ```bash
-   git merge-base --is-ancestor [BASE] HEAD
-   ```
-
-   A non-zero exit means this branch is missing commits `[BASE]` already has. On a branch freshly
-   created in step 3 that can only come from the `origin/[BASE]` form — you have fetched work that
-   is not in your local `[BASE]` yet. On a rerun it means `[BASE]` moved while the branch was in
-   flight. Either way a conflict is likelier, so print a one-line warning. Do not block.
+   With no `origin/[BASE]`, use local `[BASE]`. Non-zero means a merge conflict is likelier: print
+   one warning line and go on.
 
 ---
 
-## PHASE 3: Per-Subtask Context Assembly *(RAG — the core)*
+## PHASE 3: Prepare each worker's brief
 
-For each subtask, build an **isolated context payload**. This payload is the ENTIRE context the
-worker will see — it never inherits this session's history.
+A worker sees only its brief, never this session. Build it from the subtask's goal, success
+criterion and files, then:
 
-### 3a. Graph slice
+**Doc paths, not doc text.** List `doc/*.md` once per run, from the file system rather than git, and
+name only files that exist. With no `doc/`, skip this and drop the `FIRST` block below.
 
-Read [`references/graph-slice.md`](references/graph-slice.md) and follow it exactly. It writes the slice script once, runs it per
-subtask with the subtask's key terms, and returns the touched source files + node labels + key
-edges. `NO_MATCH` means the graph has no node for these terms — fall back to the universal docs only
-(3b) and tell the worker the graph had no specific match.
-
-**This phase is authoritative even when 1b already sliced.** The council's slices were computed
-before Phase 2 chose a branch, and Phase 2 can check out an existing feature branch carrying prior
-commits or branch from `[BASE]` rather than HEAD — after which worktrees inherit that branch. A
-pre-branch slice can therefore describe a tree nobody is editing, and 3b derives the doc set straight
-from `FILES`, so a stale slice mis-routes docs silently. Re-run the slice here for every subtask and
-overwrite the advisory result.
-
-### 3b. Doc slice
-
-**Pass paths, not text.** Workers have the Read tool, and the payload is routing — the same
-pointers-not-content rule the graph slice already follows. Do NOT read these docs and paste them in;
-a pasted doc set is ~2k *output* tokens per dispatch on a small project and more on a large one,
-re-emitted on every retry.
-
-List `doc/*.md` **once per run** (one glob, cached) so you know what actually exists. Then, from the
-`FILES` the slice returned, name the matching domain docs plus the universal ones — paths only, and
-only paths the glob confirmed. Naming a doc the project never scaffolded costs the worker a wasted
-turn on a failed Read.
+**Give doc paths as absolute paths into the main checkout.** `doc/` is usually git-ignored, so a
+worktree has no copy of it, and a relative path there finds nothing.
 
 <!-- forge:shared-block source-doc-map variant:dispatch -->
 - **Always:** `doc/architecture.md`, `doc/solution-structure.md`, `doc/coding-standard.md`, and
   `doc/prd.md` if it exists (small — it's the scope guard for spec compliance)
+- **Always, but only the entries for the files being changed:** `doc/code-notes.md`
+- **Always, if it exists:** `doc/mistakes.md` (short — what went wrong before, so it is not repeated)
 - UI/screen/widget/view/component sources → `doc/design-brief.md` + `doc/app-flow.md`
   (v1 fallback: `doc/ui-guideline.md` if the project hasn't migrated)
 - controller/service/handler/endpoint/route/api sources → `doc/api-contract.md`
@@ -488,41 +289,43 @@ turn on a failed Read.
 - auth/token/permission/role sources → `doc/security.md`
 <!-- /forge:shared-block source-doc-map -->
 
-**One exception — paste `doc/design-brief.md` inline for UI subtasks.** It is about a page, and 5b's
-design check is the only one that hard-fails on a miss; that's cheaper than a re-loop.
+Exception: paste `doc/design-brief.md` in full for a UI subtask. It is about a page, and the design
+check fails on a miss.
 
-**What this means for the main session:** you never Read `architecture.md`, `solution-structure.md`
-or `coding-standard.md` at all, and you read `prd.md` only if Phase 5b's reviewer can't (it can —
-it reads its own). The one remaining on-demand read is Phase 0e's ambiguity scan, which fires only
-on a genuinely ambiguous request and once per run, not once per subtask.
-
-### 3c. Instruction
-
-Assemble the worker prompt from: the subtask **goal** + **success criterion** + the graph slice
-(3a) + the doc paths (3b) + these constraints, verbatim. The read gate leads the block — it is a
-blocking precondition, not a footnote, and a worker that skims will still hit it first:
+Then add this block verbatim:
 
 <!-- forge:shared-block minimal-ladder variant:payload -->
 ```
-FIRST — before writing any code, read these. They are the binding constraints for this subtask
-and you have not seen them:
-  [every path 3b selected AND the glob confirmed, one per line, each with a short what-it-is —
-   e.g. "doc/coding-standard.md  — language + framework conventions". Emit nothing for a doc
-   this project doesn't have.]
-Read doc/prd.md only if this subtask names a `Builds: Fn` reference above.
-Do not start editing until you have read them.
+FIRST — before writing any code, read these. They are binding for this subtask:
+  [one existing doc per line, absolute path, each with a short what-it-is]
+Read the PRD only if this subtask names a `Builds: Fn` reference above.
 
-- Edit only the files needed for THIS subtask.
-- Write/update tests and run them; report results.
+- The files listed are a starting point. Search further if you need to, but edit only what THIS
+  subtask needs.
+- Test first, for any new behaviour or bug fix: write the test, run it, and watch it fail for the
+  right reason (the behaviour is missing, not a typo or import error). Then write the code and run it
+  again. If there is no test runner, or the change is docs, config or styling only, say so instead.
+- Test what the user would notice, once: the success criterion, the likely mistake, and anything that
+  could lose data or money or open the real version. Never write a test that repeats the source (a copy
+  of the stylesheet, a settings table or a list of names): it breaks on every edit and catches nothing.
+  How a screen looks is checked with a screenshot, not a test.
 - Keep lint/style clean — match the project's existing conventions.
 - UI subtasks: use ONLY doc/design-brief.md tokens and components — no ad-hoc hex values, font
   sizes, spacing values, or one-off components. Need something new? Report it; don't invent it.
+- Write NO comments or docstrings in code, tests included. Use clear names instead. Keep only what a
+  tool reads (lint and type directives, licence headers, doc comments the project's own lint or doc
+  build requires). Leave existing comments alone, unless your change makes one false: then fix or
+  remove that one. A reason the code cannot show goes in your report as a NOTE.
+- Do NOT edit secrets, .env files, lockfiles, generated files or vendored code. If the subtask needs
+  that, stop and report NEEDS_CONTEXT: only the user can allow it.
+- Never start, open or call the real (production) version of the app or its data. Tests use made-up data.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
-- Return: what you changed (files + summary) and test results.
+- Return: files changed, a short summary, the failing test output, the passing test output, and
+  NOTES: `path — name — why it is this way`, one per line, or "none". Only what would surprise the
+  next reader.
 
-Engineering discipline (write lean) — before writing each piece of code, walk this ladder
-top-down and stop at the first rung that applies:
+Write lean. Before each piece of code, walk this list and stop at the first that applies:
   1. "Does this need to exist?" → skip it (YAGNI)
   2. "Already in this codebase?" → reuse it, don't rewrite
   3. "Stdlib does it?" → use it
@@ -530,396 +333,275 @@ top-down and stop at the first rung that applies:
   5. "Installed dependency?" → use it
   6. "One line?" → one line
   7. Only then: the minimum that works
-GUARD: the ladder never applies to the tests Phase 4 mandates or to any file needed to satisfy the
-success criterion. Those are always required — never skip them as "YAGNI."
+GUARD: this list never removes tests, or any file the success criterion needs.
 ```
 <!-- /forge:shared-block minimal-ladder -->
 
-> The ladder above is `forge:shared-block minimal-ladder`, in its **payload copy**, and it has to
-> stay literal text: a worker sees its dispatch payload, never this file, so it can never become a
-> pointer. The ladder specifically — rungs 2–5 are the "don't reinvent what exists" half, and
-> `CLAUDE.md`'s *Simplicity First* does not cover them.
->
-> The surrounding discipline bullets used to be restated here too and no longer are. Workers are
-> `general-purpose` subagents, and [every subagent except `Explore` and `Plan` loads the project's
-> `CLAUDE.md`](https://code.claude.com/docs/en/sub-agents) — so a ContextForge project's *Coding
-> Rules* (think-before-coding, surgical changes, goal-driven execution) already reach the worker
-> once, for free. Restating them cost ~90 output tokens on every dispatch and every retry. Two of
-> them also duplicated bullets already in this same payload.
-
-**If `[RULED_OUT]` exists** (diagnosis handoff), append it to the payload as: "Already ruled out by
-the diagnosis — do not re-investigate: [list]."
+If `[RULED_OUT]` exists, append: "Already ruled out by the diagnosis — do not re-investigate:
+[list]."
 
 ---
 
-## PHASE 4: Execution *(Worker = Engineer agent)*
+## PHASE 4: Build
 
-**If `[BACKEND] = codex`**, the payload assembled in Phase 3 is used verbatim — that reuse is the
-point — but it goes to `codex exec` instead of the Agent tool. Follow [`references/codex-backend.md`](references/codex-backend.md)
-§C2, §C4 and §C5 for dispatch, and ignore only the Agent-tool paragraph and the model-selection
-paragraph below. The dispatch-mode section and everything from Phase 5 on still apply.
+Dispatch each brief with the Agent tool, `subagent_type` `general-purpose` and
+`model` `[WORKER]` if the user chose one. Otherwise use a cheaper, faster
+model for a mechanical one- or two-file edit with a clear spec, and a stronger one where the work
+needs design judgment.
 
-Use the Agent tool. **Default `subagent_type` is `general-purpose`** (the documented catch-all);
-use `Explore`/`Plan` only for read-only research subtasks.
+**Record every worker's agent ID** in its subtask. 5c resumes that worker instead of starting a new
+one. Workers edit, test and report. They never commit.
 
-Model selection: cheap/fast model for mechanical 1–2 file edits with a clear spec; a more
-capable model for multi-file integration or design judgment.
+- **2+ independent subtasks, commits on** → worktree mode. Follow
+  [`references/worktree-mode.md`](references/worktree-mode.md) for dispatch, commit, merge-back and
+  cleanup.
+- **Everything else** → work in the current checkout. Run dependent subtasks one after another,
+  passing forward a few lines on what changed, never a transcript.
 
-Each worker receives ONLY its payload from Phase 3 — not this session's history. Workers edit
-code + write tests + run them, and do **NOT** commit. Committing happens in Phase 5 after gates pass.
+If a worker reports:
 
-**Record every dispatched worker's agent ID/name in its subtask state (`agent_id`).** 5c resumes
-that live agent instead of respawning it, and without the ID there is nothing to resume. This
-applies to both dispatch modes below. Under `[BACKEND] = codex`, `agent_id` holds the session id
-`codex exec` prints on stdout.
-
-### Dispatch mode — worktrees vs. single tree
-
-Decide per batch of sibling subtasks:
-
-- **Worktree mode** — a batch has **2+ independent (parallel) subtasks** AND `[NO_COMMIT]` is false.
-  Read [`references/worktree-mode.md`](references/worktree-mode.md) and follow it for dispatch, commit (5d), merge-back (5e), and
-  Phase 6 cleanup. This is the preferred path for real parallelism.
-- **Single-tree mode** — a lone subtask, a sequence of dependent subtasks, or `[NO_COMMIT]` (no
-  branches → no worktrees). Workers edit the current checkout directly. Everything you need is
-  below; do not read `worktree-mode.md`.
-
-#### Single-tree mode
-
-- **Independent subtasks** (only one, or `[NO_COMMIT]`): dispatch in the current checkout; if more
-  than one runs in parallel here, the serialize + collision rule in Phase 5d applies.
-- **Dependent subtasks**: dispatch sequentially. Pass the prior worker's COMPACTED summary forward
-  (a few lines: what changed + relevant outputs) — never its full transcript.
+- **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
+- **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
+  back to the user. Never retry unchanged.
 
 ---
 
-## PHASE 5: CI Gate / Validation *(Critic = QA agent)*
+## PHASE 5: Check
 
-This is where the executable CI subset of the CI/CD checklist lives. After a worker returns, run
-the **adaptive gate runner**, then the review checks, then commit on pass.
+After each worker returns: 5a, then 5b, then commit.
 
-### 5a. Adaptive gate runner
+### 5a. Run the checks
 
-Detect available tooling from the project manifests (`package.json`, `pyproject.toml`,
-`requirements.txt`, `go.mod`, `*.csproj`, etc.), **or** from a convention directory plus a runner on
-PATH — a `tests/` or `spec/` directory with `pytest` / `go test` / `jest` available is working test
-tooling even with no manifest in the repo. **A missing manifest is not evidence of missing tooling**;
-check PATH before recording a skip. Then **run what exists, skip + honestly report what doesn't**.
-Never print a passing check for a gate you didn't actually run. Run in this order and record each
-result as `pass` / `fail` / `skipped (reason)`:
+Find the project's tools from its manifests (`package.json`, `pyproject.toml`, `go.mod`, `*.csproj`
+…), **or** from a `tests/` or `spec/` directory plus a runner on PATH. A missing manifest does not
+mean missing tools. Run what exists, and report what does not as `skipped` with the reason.
 
-**A worker's, a reviewer's or Codex's statement about test results is a review input, never a gate
-result.** The only counts that may reach a commit message, `doc/progress.txt`, `doc/changelog.txt` or
-the Phase 6 report are the ones printed by the command *this session* ran here. If a reviewer reports
-failures you have not seen, run the test command yourself before recording anything — and if your run
-does not reproduce them, that is **not** a gate failure: it does not enter 5c and does not spend one
-of the three iterations. Record what you observed and report the discrepancy. The codex backend makes
-this easy to get wrong: more agents report results, so there is more to relay.
+**Only results printed by a command this session ran count.** A worker's or reviewer's claim about
+tests is something to check, never a result: it may not reach a commit message, a doc or the report.
+If a reviewer reports a failure your own run does not reproduce, that is not a failure; say what you
+saw.
 
-1. **Lint / style** — e.g. `eslint`, `ruff check`, `flake8`, `dotnet format --verify-no-changes`,
-   `go vet`. (checklist: "linting and code style enforcement")
-2. **Tests** — e.g. `npm test`, `pytest`, `go test ./...`, `dotnet test`. MUST pass before commit.
-   (checklist: "tests run before allowing merge", "functional tests")
-   - **A collection/import error is not a missing runner.** In a manifest-less repo `pytest` often
-     dies with `ModuleNotFoundError: No module named 'src'` because nothing put the repo root on
-     `sys.path`. That is a `fail` to report, not a `skipped` — the runner exists and ran. Retry once
-     with `PYTHONPATH=.` (or note that the repo needs a root `conftest.py`) before concluding
-     anything about the code under test.
-   - **If NO test runner is detected at all** — after checking PATH, not just the manifests: the
-     subtask's success criterion cannot be verified.
-     Do NOT record a `pass` and do NOT silently commit. Warn loudly and ask once:
-     ```
-     ⚠️ No test runner detected — I can't verify "[subtask success criterion]" actually works.
-        Proceed and commit unverified, or stop here?
-     ```
-     Record this gate as `unverified — no test tooling` in the results table regardless of choice.
-3. **Coverage** — add the runner's coverage flag if it supports one; enforce a threshold only if
-   the repo configures one. (checklist: "test coverage reporting")
-4. **Dependency-vuln scan** — `npm audit`, `pip-audit`, `dotnet list package --vulnerable`.
-   (checklist: "dependency vulnerability scanning / monitoring")
-5. **Secrets scan** — `gitleaks detect` if installed; else a regex fallback over the diff
-   (`git diff` for API keys, tokens, private keys). (checklist: "secrets scanning in code")
-   - **A secrets finding is a HARD BLOCK:** never commit, do NOT enter the retry loop (retrying
-     does not un-leak a secret), and surface the exact match location to the user immediately.
-     Stop the subtask and wait for the user to remove the secret.
-6. **SAST** — `semgrep --error` if installed; else `skipped (semgrep not installed)`. (checklist:
-   "SAST")
+1. **Lint / style** — `eslint`, `ruff check`, `dotnet format --verify-no-changes`, `go vet` …
+2. **Tests** — first make sure they cannot reach anything real. If `doc/how-to-check.md` or the code shows
+   that a test could call a real payment, email, database or account, run them with that setting removed
+   or pointed at a fake. If that is not possible, do not run them: ask. Then they must pass before a
+   commit. An import or collection error is a `fail`, not a skip;
+   retry once with `PYTHONPATH=.` for a Python repo with no manifest. **No test runner at all?** The
+   success criterion cannot be verified, so never record a pass. Ask once:
+   ```
+   ⚠️ No test runner detected — I can't verify "[success criterion]" actually works.
+      Proceed and commit unverified, or stop here?
+   ```
+   Record `unverified — no test tooling` either way.
+3. **Coverage** — if the runner supports it. Enforce a threshold only if the repo sets one.
+4. **Dependency scan** — `npm audit`, `pip-audit`, `dotnet list package --vulnerable` …
+5. **Secrets** — `gitleaks` if installed, else search the diff for API keys, tokens and private keys.
+   Report which one ran. **A finding is a hard block:** do not commit and do not enter the fix loop,
+   because a retry cannot un-leak a secret. Show the location, never the value, and wait for the user.
+6. **SAST** — `semgrep --error` if installed.
 
-### 5b. Review checks — ONE read-only reviewer subagent
+### 5b. One read-only reviewer
 
-All four checks run in a **single reviewer dispatch**, and the reviewer runs `git diff` **itself**.
-The diff never enters this session's context or its output. That matters because main-session
-tokens are recurring — paid again on every later turn — while a subagent's are discarded when it
-returns. Splitting the checks defeats it: any one of them left here drags the whole diff back in.
+Dispatch one subagent for all the review checks. It runs the diff itself, so the diff never fills
+this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
+the project to a new temporary folder and use absolute paths there.
 
-Assemble the reviewer payload from:
+**The diff command must point at the right place**, or the reviewer passes an empty diff:
 
-- the subtask **goal** + **success criterion**
-- **the diff command**, with the right cwd for the dispatch mode (see below) and scoped to the files
-  the worker reported changing. Under `[BACKEND] = codex` that scope comes from the git snapshot
-  delta plus C5's separately confirmed ignored paths in [`references/codex-backend.md`](references/codex-backend.md), not from the
-  worker's self-report — everywhere below that says "the files the worker reported", read "the
-  reconciled list plus its ignored no-diff paths". The reviewer itself is unchanged: still a
-  read-only **Claude** subagent, because the executor must not grade its own diff.
-- the minimal-code ladder — paste the block below into the payload. A subagent sees only its
-  dispatch payload, never this file:
-  <!-- forge:shared-block minimal-ladder variant:review -->
-  1. Does this need to exist? → shouldn't (YAGNI)
-  2. Already in this codebase? → should have reused it
-  3. Stdlib does it? → should have used it
-  4. Native platform feature? → should have used it
-  5. Installed dependency? → should have used it
-  6. One line? → should be one line
-  7. Only then: the minimum that works
-  <!-- /forge:shared-block minimal-ladder -->
-- **Scope guard, verbatim:** never delete-list the tests Phase 4 mandates, or any file needed to
-  satisfy the subtask's success criterion. Minimality never overrides the "workers must write
-  tests" rule.
-- the four checks, each one line, the last two conditional:
-  1. **Spec compliance** — does the diff do exactly what the subtask asked, nothing missing and
-     nothing extra? If the subtask carries a `Builds: Fn` reference, add: "read `doc/prd.md` and
-     check the diff against feature Fn." If `[FROM_DIAGNOSIS]` is true, add instead: "read
-     `doc/diagnosis-<slug>.md` and check against its §7 *Proposed fix*, including any design choice
-     §7 explicitly left to this session."
-  2. **Quality** — only if spec passes — is it well-built (tests real, no obvious smell)?
-  3. **Over-engineering** *(always)* — walk the ladder top-down over the diff, stop at the first
-     rung that applies, and return a **delete-list**: speculative abstractions, unrequested
-     flexibility, reinvented stdlib/deps, dead scaffolding.
-  4. **Design compliance** *(only when the subtask is UI and `doc/design-brief.md` exists)* — "read
-     `doc/design-brief.md`. Every color, font size, spacing and radius in the diff must be one of
-     its tokens, and components must be its reusable ones."
+- current checkout: `git diff -- [files]`, plus a direct read of any new untracked file
+- worktree mode: `git -C <worktree abs path> diff -- [files]`
+- `[NO_COMMIT]`: see [`references/no-commit.md`](references/no-commit.md)
 
-**Return contract** — this is all that enters this session, so keep it tight:
+For each file run `git check-ignore -q <path>`. Exit `0` means ignored: `git diff` shows nothing for
+it, so list it as `NO-DIFF PATHS` and have the reviewer read the whole file. Exit `128` is an error:
+stop and report it. Never run `git diff --` with an empty file list.
+
+The brief carries the subtask's goal and success criterion, the diff command, the no-diff paths, this
+list, and the checks below.
+
+<!-- forge:shared-block minimal-ladder variant:review -->
+1. Does this need to exist? → shouldn't (YAGNI)
+2. Already in this codebase? → should have reused it
+3. Stdlib does it? → should have used it
+4. Native platform feature? → should have used it
+5. Installed dependency? → should have used it
+6. One line? → should be one line
+7. Only then: the minimum that works
+<!-- /forge:shared-block minimal-ladder -->
+
+1. **Spec** — does the diff do exactly what was asked, nothing missing, nothing extra? With a
+   `Builds: Fn`, read `doc/prd.md` and check against it. From a diagnosis, check against its §7.
+   (Doc paths in this brief are absolute too.)
+2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
+   comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
+   A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
+3. **Over-engineering** — walk the list above and return a delete-list. Never list a test, or a file
+   the success criterion needs. One exception: a test that repeats the source, or checks exactly what
+   another test already checks.
+4. **Design** — UI subtask with a `doc/design-brief.md`: every colour, font size, spacing and radius
+   is one of its tokens, and every component is one of its components.
+
+It returns only:
 
 ```
 VERDICT: PASS | FAIL
-FAILURES:    one line each, or "none"
+FAILURES:    path:line — what is wrong, with the exact offending value, or "none"
 DELETE-LIST: path:line — reason, or "clean"
-NO-DIFF REVIEWED: comma-separated paths, or "none"
+NO-DIFF REVIEWED: paths, or "none"
 ```
 
-`FAILURES` lines must name the **concrete offending values**, not just which check failed. 5b.4's
-escalation depends on it: you can only tell the user "add `#3B82F6` to `design-brief.md` first,
-don't hardcode it" if the reviewer reported the hex. A bare "design check failed" kills that path —
-and if the value is genuinely needed, adding it to the brief is the fix, never hardcoding.
+### 5c. Fix loop
 
-#### Where the reviewer runs `git diff`
+**Check each finding before acting on it.** Open the cited lines. A reviewer can be wrong, and a
+worker will obey a wrong finding.
 
-**Gitignored paths — every dispatch mode.** In the same checkout the reviewer will inspect, run
-`git check-ignore -q <path>` for every scoped path and read its exit code directly. Branch on exit
-`0` specifically: it means ignored; exit `1` means not ignored; exit `128` is an error, so stop and
-report it rather than dispatching a review with an unverified scope. In worktree mode, use
-`git -C <worktree abs path> check-ignore -q <path>` instead.
+- **Right** → it goes to the worker.
+- **Wrong** → reject it, with the code line or command output that shows why, and list it in the
+  report. Never drop one silently.
+- **Cannot tell** → treat it as open and say so in the report. If it matters to safety or data, ask.
 
-When any scoped path is ignored, `git diff -- <path>` returns nothing and a reviewer that trusts it
-can return `VERDICT: PASS` without reviewing that file. Name ignored paths separately in the payload
-as `NO-DIFF PATHS (gitignored)`, exclude them from the diff-only path list, and tell the reviewer to
-read each one directly and apply all four checks to the current whole file. The reviewer must list
-every such path on the return contract's `NO-DIFF REVIEWED` line; that disclosure is not a
-failure. A whole-file review checks the current file, not the change, and the report must not imply
-that a diff was reviewed. If every scoped path is ignored, omit the diff command entirely; never run
-`git diff --` with an empty path list.
+Send failed checks and accepted findings to the **same** worker with `SendMessage` and its
+`agent_id`; its context is intact, so send only the errors. Start a new worker only if that one is
+gone. Then re-run 5a and 5b.
 
-**Worktree mode** — the subtask's edits live in its own checkout, and a subagent starts in THIS
-session's cwd, not there. A bare `git diff` would come back empty and the reviewer would return
-`VERDICT: PASS` on nothing. Give it the absolute worktree path and have it use the `-C` form, the
-same way 5d stages:
+**Stop when the same check fails twice.** One failure gets one fix attempt. If that check fails
+again, stop, explain what was tried, and ask. If each round fails a *different* check, stop after 3
+rounds in total. Secrets never enter this loop.
+
+**Small leftovers do not stop the build.** If the tests pass and what is left after the fix cannot
+change what the app does, lose data or weaken safety (a test for looks, a name, a wording), go on and
+list it in the report under `Left open`. Unsure whether it is small → it is not.
+
+A design value the subtask truly needs goes into `doc/design-brief.md` first, with the user's
+agreement. Never hardcode it.
+
+### 5d. Commit
+
+Skip under `[NO_COMMIT]`. In worktree mode follow
+[`references/worktree-mode.md`](references/worktree-mode.md). Otherwise this session commits, one
+subtask at a time, in the repo's own message style (`git log --oneline -10`):
 
 ```bash
-git -C <worktree abs path> diff -- [exact files this worker reported]
+git add [exact files this subtask changed]
+```
+```bash
+git commit -m "[subtask summary]" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
 ```
 
-No baseline problem here: the checkout is isolated and 5b runs before that worktree commits, so its
-working-tree diff is exactly this subtask's work.
+Never `git add -A`. If two subtasks changed the same file, commit them together.
 
-**Single-tree, commit mode** — 5d commits each subtask as it passes, so HEAD advances and a plain
-`git diff -- [files]` is already scoped to the current subtask.
+**A commit that is refused or needs approval** → the user's setting decides. Leave the files staged, give
+the exact command, and wait before starting a subtask that touches the same files. Never reach the
+commit another way.
 
-**Single-tree, `[NO_COMMIT]`** — nothing commits, so HEAD never moves and the working tree
-accumulates every subtask's changes. File scoping alone does not save this; 5d.3's collision rule
-exists precisely because two subtasks touching one file is expected. For any file in scope that an
-**earlier** subtask in this run also reported, append to the payload:
+### 5e. Try the app
 
-```
-Out of scope — <path> also carries changes from an earlier subtask in this run
-("<that subtask's goal>"). Review only the hunks belonging to THIS subtask, and never
-delete-list the earlier work.
-```
+After the last subtask is committed, use the feature in the **test version** of the app, following
+[`references/try-the-app.md`](references/try-the-app.md). Skip it only when nothing a person can see or
+run changed, and say so.
 
-Omit that line when there is no overlap.
+### 5f. Review the whole branch once
 
-### 5c. Conditional routing loop (bounded)
-
-If any **gate** (5a) or **review check** (5b) FAILS, re-dispatch the SAME worker with the specific
-failures as an error log, and re-run 5a–5b. A non-empty delete-list counts as a review failure —
-feed it back as the error log ("delete these, keep tests + success-criterion files") through this
-same loop; do not open a separate one.
-
-**Re-dispatch means *resume*, not respawn.** Send the failures to the agent that is already alive —
-in Claude Code, `SendMessage` with the `agent_id` recorded in Phase 4. Its context is intact,
-including every file it read and every edit it made, so you send only the error log, not the
-payload. Spawn a fresh `Agent` **only** if that agent is gone; that path re-sends the whole payload
-and the worker has to re-read everything it already read.
-
-Under `[BACKEND] = codex`, "resume" means `codex exec` with the session id — see
-[`references/codex-backend.md`](references/codex-backend.md) §C6 for the exact argument order (`-s` and `-C` go **before** the
-`resume` subcommand, which rejects them) and the fallback for a session that cannot be resumed. It is
-never `SendMessage`. Resume the subtask's `agent_id` — the only session id this run stores.
-
-**Bounded loop: at most 3 iterations per subtask.** If still failing after 3, stop the loop and
-report it to the user — do not loop further.
-
-**Exception — secrets:** a secrets finding (5a gate 5) does NOT enter this loop. It hard-blocks the
-subtask immediately and waits for the user to remove the secret (see 5a). Retrying cannot fix it.
-
-Handle worker statuses:
-- **NEEDS_CONTEXT** → provide the missing context and re-dispatch.
-- **BLOCKED** → assess: more context (re-dispatch same model), more reasoning (re-dispatch
-  capable model), too large (split), or plan is wrong (escalate to user). Never silently retry
-  unchanged.
-
-### 5d. Commit on pass
-
-**If `[NO_COMMIT]` is true, skip committing entirely** — just mark the subtask complete and leave
-its changes in the working tree.
-
-**Worktree mode:** follow [`references/worktree-mode.md`](references/worktree-mode.md) (5d + 5e).
-
-**Single-tree mode**: the MAIN session commits, and **commits are serialized — never concurrent**:
-
-1. Process passing subtasks **one at a time**, in completion order. Two `git commit`s never run at
-   once (the working tree + index are shared mutable state).
-2. Stage **only the files that THIS subtask's worker reported changing** — never `git add -A`.
-   Under `[BACKEND] = codex` that is the reconciled list from [`references/codex-backend.md`](references/codex-backend.md) §C5,
-   which is also why `graphify-out/` scratch files never reach the index:
-   ```bash
-   git add [exact files this worker reported]
-   git commit -m "[concise subtask summary]"
-   ```
-3. **Collision rule:** if two parallel subtasks both reported edits to the *same* file, do not split
-   them — collapse those subtasks into ONE combined commit covering both file lists, so a single
-   file is never half-committed across two commits.
-
-End every commit message with:
-```
-Co-Authored-By: Claude <noreply@anthropic.com>
-```
-
-Record the commit SHA(s) in the subtask state. Mark the subtask complete.
+After 5e, and before the docs. Skip only when the user asked for no final review. Follow
+[`references/branch-review.md`](references/branch-review.md): send the branch, prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix
+changes what a person sees, try that action again.
 
 ---
 
-## PHASE 6: Synthesis & Release *(Synthesis agent)*
+## PHASE 6: Finish
 
-When all subtasks are complete:
+1. **Refresh the docs.** Only if `doc/architecture.md` exists and the `forge-contextmap` skill is
+   available; otherwise record `Docs: not refreshed — [reason]` and go to step 2.
 
-1. Collect the approved outputs, strip intermediate logs, and print a clean summary (below).
-   `/forge-orchestrate` does **not** tag — releases/tags stay a manual step you run when you want one.
-2. Update `doc/progress.txt` with the current status.
-3. Append to `doc/changelog.txt` (`Date | Change | Description`, matching contextmap's format).
-   Steps 2–3 write test results into files, so 5a's rule binds here: the counts you write are the
-   ones 5a's own command printed, never a worker's or a reviewer's report of them.
-4. If `doc/task-list.md` exists → read [`references/task-list-formats.md`](references/task-list-formats.md) and follow its *Phase 6*
-   section to tick what the gates actually verified. Skip silently if the file does not exist.
-5. **Generate the CD release-readiness report** — read [`references/release-readiness.md`](references/release-readiness.md) and write
-   `doc/release-readiness.md` as it specifies.
-6. Print the final report (under `[NO_COMMIT]`, replace the Branch/Commits block with
-   `Mode: --no-commit — changes left in working tree for you to review and commit`):
+   Get the starting commit with `git merge-base [BASE] HEAD` (under `[NO_COMMIT]`,
+   `git rev-parse HEAD`). Dispatch one `general-purpose` subagent:
+
+   > Invoke the `forge-contextmap` skill (it may be listed as `contextforge:forge-contextmap`) with
+   > the arguments `sync --from <sha> --no-changelog`. Do not commit. Return its DOCS, DIAGRAM and
+   > MISMATCHES lines exactly.
+
+   If that subagent has no Skill tool, invoke the skill here.
+
+   - **MISMATCHES** → a doc or diagram says something the code does not. Ask the user about each:
+     what the doc says, what the code does, with paths, and which is right. If the doc is out of
+     date, fix the doc. If the code is wrong, that is new work: record it, do not fix it here. If
+     nobody can answer, change neither and list it in the report.
+   - **It failed** → the feature still stands. Undo the tracked doc files it changed with
+     `git restore -- [those files]`. Git cannot undo an ignored file, so name those in the report,
+     with the reason.
+2. **Record the notes and progress**, only if `doc/` exists. Add each worker's NOTES to
+   `doc/code-notes.md` (create it if missing), as `- **name** — why` under a `## path/to/file` heading,
+   in plain words a person can read. Correct an entry the work made wrong instead of adding a second.
+   With no `doc/`, list the notes in the report. Then update `doc/progress.txt`, append to
+   `doc/changelog.txt` (`Date | Change | Description`), and tick the task list per
+   [`references/task-list-formats.md`](references/task-list-formats.md) when there is one. Test
+   counts follow 5a's rule.
+3. **Learn from mistakes**, only if `doc/` exists. For each accepted finding, and each time 5e found
+   something broken, add a line to `doc/mistakes.md` (create it if missing):
+   `Date | Kind of mistake | Where | What catches it now: a test, a rule, or nothing`.
+
+   **The same kind twice, with nothing that catches it → suggest one automatic check** in the report: what
+   it would catch, and the cheapest that works, in this order: a rule in the linter or type checker the
+   project already has, a test, a line in `CLAUDE.md`. Do not add it. The user decides, and it is then a
+   request like any other. Once a check exists, delete the lines it covers.
+4. **Release readiness**, only if `doc/` exists and the project is released somewhere: it has a CI file,
+   a Dockerfile, a hosting or app-store setup, or its docs name one. Then write
+   `doc/release-readiness.md` per [`references/release-readiness.md`](references/release-readiness.md).
+   An app that only runs on the user's own computer gets no such file.
+5. **Commit the documents**, so the branch ends clean and `/forge-merge` does not stop on them. Skip
+   under `[NO_COMMIT]`. Stage by name only: `.gitignore` if step 1 changed it, and the docs steps 1–4
+   wrote **that git already tracks** (`git ls-files -- CLAUDE.md doc`). A doc git does not track is the
+   user's private working file: never add it, unless `.gitignore` says
+   `# ContextForge docs are shared on purpose`. Never add `doc/proof/`. Nothing to stage → no commit.
+
+   ```bash
+   git commit -m "docs: record [TASK]" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+   ```
+
+   Run `git status --porcelain` and name anything this run left behind.
+6. **Clean up worktrees** per [`references/worktree-mode.md`](references/worktree-mode.md). Do this on
+   every early stop too, but a worktree holding uncommitted work is reported and left in place, never
+   removed.
+7. **Report** what this session observed:
+
    ```
    ✅ /forge-orchestrate complete — [TASK]
 
    Branch:  [BRANCH]
-   Commits: [N]
-     [sha] — [subtask summary]
-     ...
+   Commits: [sha] — [summary], one per line
+   Changed: [path] — [what and why], one per line
 
-   Files changed:
-     [path] — [one-line what/why]
-     ...
-
-   CI gate results:
-     lint        pass
-     tests       [pass / unverified — no test tooling]
-     coverage    [pass / skipped — no coverage tooling]
-     dep-vuln    [pass / N findings]
-     secrets     pass
-     SAST        [pass / skipped — semgrep not installed]
+   Checks:
+     lint        [pass / fail / skipped — reason]
+     tests       [N passed / fail / unverified — no test tooling]
+     coverage    [N% / skipped — reason]
+     dep-vuln    [clean / N findings / skipped — reason]
+     secrets     [clean, by gitleaks / clean, by pattern search only / skipped — reason]
+     SAST        [clean / N findings / skipped — reason]
      over-eng    [clean / N deleted]
 
-   CD readiness: see doc/release-readiness.md (deploy/monitoring/rollback need your platform).
+   Tried it: [action — WORKS / BROKEN, with the proof, one per line / NOT TRIED — reason]
+   Final review: [model — N found: N fixed, N rejected, N for you / not done — reason / skipped]
+   Rejected findings: [finding — why it was wrong], or "none"
+   Left open: [small thing not fixed — why it is safe to leave], or "none"
+   Notes:   [N added to doc/code-notes.md / none]
+   Docs:    [files refreshed / unchanged / not refreshed — reason]
+   Diagram: [path / unchanged / skipped — reason]
 
-   On branch [BRANCH] — run /forge-merge when you're happy to land it and clean up.
+   Suggested check: [the repeated mistake, and what would catch it — leave out if none]
+
+   Next: review the branch, then run /forge-merge to land it.
    ```
-   If `[FROM_DIAGNOSIS]` is true, add one line naming the source: `Fixes: doc/diagnosis-<slug>.md`.
-   If `[BACKEND] = codex`, add two lines above `Files changed:`:
-   ```
-   Backend:     codex
-   Council:     1 call — [verified | flawed, all findings incorporated | unresolved | degraded, council unusable]
-   ```
-   When anything went unresolved, follow it with the objection and its risk, in Codex's terms, not
-   softened:
-   ```
-   Unresolved:  [subtask] — [Codex's objection] (risk: [what it says breaks])
-   ```
-   Never write "verified" for a call that failed to answer, and never describe a run that ended
-   unresolved as agreed.
 
-   Add, for any subtask where Codex's `FILES CHANGED:` list disagreed with the git delta (§C5),
-   an `unclaimed changes:` line naming those paths. Never suppress it — it is either build output
-   the user should gitignore, or scope creep.
-7. Clean up — follow **6z** below.
-
-### 6z. Scratch cleanup — reachable from every exit, not only from a finished run
-
-Phase 6 used to be the only place this happened, so every early exit leaked scratch. Call this step
-from **all** of them: the C1.1 no-`codex`-binary stop, a model-unavailable stop, a plan declined at
-1c, a dirty-tree abort, the no-test-runner abort, a secrets hard block, a gate that failed
-3×, and the normal end of Phase 6.
-
-**What to delete:** `graphify-out/.orchestrate_slice.py`, plus every `graphify-out/.orchestrate_*`
-scratch file **this run** created — payloads, snapshots, and under `[BACKEND] = codex` this run's
-whole `.orchestrate_council_<run_id>/` directory. Never delete by a bare `.orchestrate_*` glob and
-never touch another `run_id`'s directory: a second `/forge-orchestrate` may be running in another
-session and owns its own files.
-
-**Two exits behave differently:**
-
-- **The approval stop (1c) is a pause, not an abort — keep everything.** The user is expected to
-  answer and continue, and any payloads, slices and council results are the state that continuation
-  needs. Deleting them there turns a question into a restart.
-- **A C1.1 preflight stop needs no cleanup at all** — it fires before the run has written anything.
-
-**Worktree mode:** follow the cleanup section of [`references/worktree-mode.md`](references/worktree-mode.md). Note it does not
-cover the exits above: a gate or secrets failure after Phase 4 leaves a worktree holding uncommitted
-work, and that must be **reported and left in place**, never silently removed.
+   From a diagnosis, add `Fixes: doc/diagnosis-<slug>.md`. Under `[NO_COMMIT]`, replace the branch and
+   commits with `Mode: --no-commit — changes left in your working tree`.
 
 ---
 
 ## NOTES
 
-- **This command commits** (feature branch + per-subtask commits) — a deliberate reversal of the old
-  "never commit, history stays yours" rule. It never tags and never merges to `main` — you own
-  releases and the merge. Pass `--no-commit` to run the full pipeline with zero git writes.
-- It never rebuilds the graph and never auto-runs `/forge-contextmap`. If `graphify-out/graph.json` is
-  missing it hard-stops and asks you to run `/forge-contextmap` manually.
-- **A `/forge-diagnose` handoff skips the re-investigation, not the approval** — `/forge-orchestrate doc/diagnosis-<slug>.md`
-  reads the root cause, proposed fix, verification command, blast radius, and ruled-out branches out
-  of the handoff instead of re-deriving them, and skips the ambiguity scan the diagnosis already
-  answered.
-- **Parallel batches use git worktrees** — 2+ independent subtasks each get an isolated checkout on
-  a sub-branch off the feature branch, commit there in parallel, then merge back serialized. Real
-  isolation: overlapping edits surface as a visible merge conflict instead of a silent index
-  collision. Lone/dependent subtasks and `--no-commit` stay single-tree.
-- **Gates are adaptive and honest** — a repo with no lint/test/scan tooling gets `skipped — no
-  tooling detected`, never a fake green check.
-- **Local CI only.** The CD half of the checklist (deploy, canary, monitoring, rollback, DAST) is
-  reported in `doc/release-readiness.md`, not executed — it requires a real CI/CD platform.
-- The graph slice keeps each worker's context small regardless of repo size; that is the point.
-- **Over-engineering review is a built-in gate** — no plugin needed. The minimal-code ladder is
-  injected into every worker (Phase 3c) so they write lean at generation time, and each diff is
-  reviewed for bloat before commit (5b.3), producing a delete-list routed through the same bounded
-  loop. Tests and success-criterion files are always exempt. *Ladder adapted from ponytail
-  (dietrichgebert/ponytail, MIT).*
-- **Shared blocks** — the `<!-- forge:shared-block ... -->` markers wrap text that is duplicated in
-  other forge skills on purpose (each skill installs standalone). Edit one copy, update the rest;
-  the README's *Shared blocks* table lists every location.
+- The `<!-- forge:shared-block ... -->` markers wrap text duplicated in other forge skills on
+  purpose, because each skill installs alone. Edit one copy, update the rest; the README lists them.
+- The minimal-code list is adapted from ponytail (dietrichgebert/ponytail, MIT). Test-first, checking
+  review findings before acting, and showing options first are adapted from superpowers
+  (obra/superpowers, MIT, © 2025 Jesse Vincent).

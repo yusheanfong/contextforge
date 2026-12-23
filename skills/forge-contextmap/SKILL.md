@@ -1,63 +1,115 @@
 ---
 name: forge-contextmap
-description: Graph-powered project context scaffold (/forge-contextmap). Use when scaffolding project docs (CLAUDE.md + doc/), starting a new project from scratch, onboarding or analyzing an existing codebase and generating docs from it, syncing graph-generated doc sections after code changes, upgrading old ContextForge (v1) docs, working with ContextForge docs, or when graphify-out/ exists in the repo. Triggers include "/forge-contextmap", "forge-contextmap sync", "scaffold project docs", "set up project context", "analyze this codebase and document it".
+description: Project docs that stay true to the code (/forge-contextmap). Use when scaffolding project docs (CLAUDE.md + doc/), starting a new project from scratch, onboarding or analyzing an existing codebase and documenting it, drawing or refreshing the architecture diagram, refreshing docs after code changes, or upgrading old ContextForge (v1) docs. Triggers include "/forge-contextmap", "forge-contextmap sync", "scaffold project docs", "set up project context", "analyze this codebase and document it", "draw the architecture".
 argument-hint: "[sync | --new]"
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 ---
 
-# /forge-contextmap — Graph-Powered Context Scaffold
+# /forge-contextmap — Project Docs That Stay True to the Code
 
-Combines Graphify (code → knowledge graph) with ContextForge-style AI workflow docs.
-Reads $ARGUMENTS to detect subcommand: `sync` or `--new`. Otherwise auto-detects mode.
+Reads the code, writes `CLAUDE.md` and `doc/`, and draws an architecture diagram you can open in a
+browser. `/forge-orchestrate` refreshes all of it after each feature, so `sync` by hand is only for
+changes made outside it.
 
-Doc format version: **v2** — PRD, app flow, design brief, backend schema, engineering-plan task
-list. Old-format (v1) projects are auto-detected and upgraded via **MIGRATION MODE** with all user
-content preserved.
+Doc format version: **v2**. Older (v1) projects are detected and upgraded.
 
 ## CONTRACT (non-negotiable guarantees)
 
-- Sync never edits or deletes a line you wrote. Inside `<!-- graphify:auto start/end -->` fences it
-  regenerates freely; outside them it only ever **appends**, in exactly two places — a
-  clearly-marked draft block at the end of `doc/changelog.txt`
-  ([`references/sync.md`](references/sync.md) Step S3.5), and one `doc/diagram/` line at the end of
-  `.gitignore` ([`references/diagram.md`](references/diagram.md) Step D1.5, only when a render is
-  attempted and nothing already covers that path). The one unfenced file it rewrites whole is
-  `doc/diagram/architecture.html`, which it generated. All three are named in the S5 summary.
-- `/forge-contextmap` never rewrites `doc/task-list.md` content — it's user-authored.
-  (`/forge-orchestrate`'s status ticks are the sole exception.)
-- `/forge-contextmap` never rewrites or deletes `doc/diagnosis-*.md` — written by
-  `/forge-diagnose`, fully user-owned, no fences. MIGRATION MODE reads every file in `doc/`; it must
-  treat these as untouchable, not as v1 docs needing upgrade.
-- User-authored content is preserved verbatim — moved, never rewritten.
-- SYNC MODE also prints a **bloat signal** (orphan / duplicate-label / god-node / dead-file counts)
-  from the graph it already loaded. Counts only — it reads no source and writes nothing extra;
-  `/forge-audit` is what confirms those pointers against real code.
-- `doc/prd.md` and `doc/task-list.md` have NO fences — 100% user-owned.
-- Fence syntax + v2 fence key list: [`references/fence-format.md`](references/fence-format.md).
+- **Never edits or deletes a line the user wrote.** It rewrites only what sits between
+  `<!-- graphify:auto start/end -->` markers ([`references/fence-format.md`](references/fence-format.md)).
+  Outside them it only adds: missing docs, a line to `doc/changelog.txt`, a block to `.gitignore`. In
+  `doc/code-notes.md` it moves or removes a note when the code it explains was moved or removed.
+- **Every fact comes from code it opened.** A name, path or connection it has not seen in the code
+  does not go in a doc or the diagram.
+- **When a doc or the diagram disagrees with the code, ask the user.** Say what each one says, with
+  paths, and ask which is right. Never pick a side silently.
+- `doc/prd.md`, `doc/task-list.md` and `doc/diagnosis-*.md` belong to the user. Never rewrite them.
+  (`/forge-orchestrate` ticks tasks; MIGRATION converts an old task list, after showing it.)
+- **Never commits**, and never pushes.
+- **What it writes stays out of git by default** (STEP 2).
+- **The user's own `CLAUDE.md` rules win** over this file.
+- Every command must run the same on macOS, Linux and Windows: no heredocs, no `cp`/`mv`/`rm`, no
+  `2>/dev/null`, no `||`. Create and change files with the Write and Edit tools.
 
 ---
 
-## STEP 1: Detect Mode
+## STEP 1: Pick the mode
 
-Run these checks in order and jump to the matching section:
+If you have been told to write your plan to a plan file and make no other edits, plan mode is active:
+pick the mode as below, then read [`references/plan-mode.md`](references/plan-mode.md).
 
-0. If you have been told to write your plan to a plan file and make no other edits, plan mode is
-   active. Detect the mode below as normal, then read
-   [`references/plan-mode.md`](references/plan-mode.md) — it says how far into that mode you may go
-   and what the plan file must contain.
+Take the first that matches, read its file, and follow it exactly:
 
-1. If `$ARGUMENTS` contains `sync` → go to **SYNC MODE** — read [`references/sync.md`](references/sync.md) and follow it exactly
-2. If `$ARGUMENTS` contains `--new` → go to **NEW PROJECT MODE** — read [`references/new-project.md`](references/new-project.md) and follow it exactly
-3. If `doc/` exists AND contains at least one ContextForge doc (`architecture.md`,
-   `task-list.md`, `solution-structure.md`, or `ui-guideline.md`) AND `CLAUDE.md` does NOT
-   contain the marker `<!-- contextforge:format v2 -->` → go to **MIGRATION MODE**
-   (old-format project — upgrade it) — read [`references/migration.md`](references/migration.md) and follow it exactly
-4. Check if `graphify-out/graph.json` exists in the current directory
-   - If yes → go to **SYNC MODE** — read [`references/sync.md`](references/sync.md) and follow it exactly
-5. Count project files by extension (case-insensitive; this is a shell-level file count):
-   - Source: `.py`, `.ts`, `.tsx`, `.js`, `.jsx`, `.dart`, `.go`, `.cs`, `.java`, `.rb`, `.rs`, `.swift`, `.kt`, `.cpp`, `.c`, `.h`. This is not Graphify's complete code dispatch set — it omits `.php`, `.scala`, `.sh`, `.vue`, `.svelte`, `.m`, so a repo using only those suffixes counts as zero source here.
-   - Documentation: `.md`, `.mdx`, `.qmd`, `.skill` (the same suffixes as `DOC_SUFFIXES` in
-     [`references/sync.md`](references/sync.md) Step S2.5)
-   - If the source count is non-zero → go to **EXISTING PROJECT MODE** — read [`references/existing-project.md`](references/existing-project.md) and follow it exactly
-   - If the source count is zero and the documentation count is at least two → go to **EXISTING PROJECT MODE** — read [`references/existing-project.md`](references/existing-project.md) and follow it exactly. The two-file floor is a judgment call, not a measured threshold: one README commonly describes intent for a project that does not exist yet; two documents are the minimum corpus this mode treats as material to analyze.
-6. Otherwise → go to **NEW PROJECT MODE** — read [`references/new-project.md`](references/new-project.md) and follow it exactly
+1. `$ARGUMENTS` contains `sync` → **SYNC** — [`references/sync.md`](references/sync.md)
+2. `$ARGUMENTS` contains `--new` → **NEW PROJECT** — [`references/new-project.md`](references/new-project.md)
+3. `doc/` holds `architecture.md`, `task-list.md`, `solution-structure.md` or `ui-guideline.md`, and
+   `CLAUDE.md` lacks `<!-- contextforge:format v2 -->` → **MIGRATION** —
+   [`references/migration.md`](references/migration.md)
+4. `CLAUDE.md` has that marker and `doc/architecture.md` exists → **SYNC**
+5. The repo has source files, or two or more documents (`.md`, `.mdx`) → **EXISTING PROJECT** —
+   [`references/existing-project.md`](references/existing-project.md)
+6. Otherwise → **NEW PROJECT**
+
+`sync` on a project with no `doc/architecture.md` has nothing to refresh: say so and offer to set the
+docs up instead.
+
+---
+
+## STEP 2: Keep these files out of git
+
+Every mode runs this once, after its files exist. People who clone the repo should not get your
+working docs.
+
+Skip it when there is no `.git` entry at the repo root. **Under `--no-changelog`** another skill is running
+this one, so never ask: do steps 1 and 3, and if step 2 finds files already in git, change nothing and
+add a line to MISMATCHES saying so.
+
+1. **Already covered?** Run each; exit `0` means ignored:
+
+   ```bash
+   git check-ignore -q CLAUDE.md
+   ```
+   ```bash
+   git check-ignore -q doc/architecture.md
+   ```
+
+   Both ignored, or `.gitignore` contains `# ContextForge docs are shared on purpose` → done.
+
+2. **Already in git?** Ignoring a file does nothing once git tracks it:
+
+   ```bash
+   git ls-files -- CLAUDE.md doc
+   ```
+
+   Nothing listed → step 3. Something listed → ask once:
+
+   ```
+   These are already in git, so people who clone the repo get them: [files]
+   1. Stop sharing them. They stay on your disk. Older commits still contain them, and teammates
+      lose their copy when they next pull.
+   2. Keep sharing them.
+   ```
+
+   - **1** → `git rm --cached -- [the ContextForge files listed, by name]`, then step 3. This stages
+     the removal and does not commit it: tell the user to commit it.
+   - **2** → append these two lines to `.gitignore`, and stop here:
+
+     ```
+     # ContextForge docs are shared on purpose
+     /doc/proof/
+     ```
+
+3. **Add the block** to the end of `.gitignore` with the Edit tool, keeping every existing line
+   (Write only when the file does not exist):
+
+   ```
+   # ContextForge — local working docs, not part of the project
+   /CLAUDE.md
+   /doc/
+   ```
+
+   If `doc/` also holds files ContextForge did not create, list its own files by name instead of
+   `/doc/`, so the user's real documents still reach git.
+
+Then say in the final report: `Docs are git-ignored: they live only on this computer, so git is not
+backing them up.`

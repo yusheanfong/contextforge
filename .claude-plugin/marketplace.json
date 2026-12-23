@@ -4,12 +4,12 @@
     "name": "Fong Yu Shean",
     "url": "https://github.com/yusheanfong"
   },
-  "description": "Six Claude Code skills that share one live knowledge graph: scaffold docs, execute features, land branches, audit for bloat, diagnose bugs, catch up in plain English.",
+  "description": "Six Claude Code skills: keep project docs true to the code, build features, land branches, audit for bloat, diagnose bugs, catch up in plain English.",
   "plugins": [
     {
       "name": "contextforge",
       "source": "./",
-      "description": "Graph-powered context scaffold, feature orchestrator, branch merger, over-engineering audit, root-cause diagnosis, and plain-English catch-up — six skills reading one knowledge graph."
+      "description": "Project docs that stay true to the code, plus a planned and checked way to build, land, audit, diagnose and catch up — six skills."
     }
   ]
 }
