@@ -1,6 +1,6 @@
 ---
 name: forge-orchestrate
-description: CI/CD-gated autonomous feature pipeline (/forge-orchestrate). Use when building a feature end-to-end against the knowledge graph — decompose, stop for plan approval, branch, dispatch graph-scoped worker subagents, run lint/test/secrets/over-engineering gates, commit per subtask. The `codex` subcommand plans through a Claude+Codex planning council, keeps review on Claude, and hands implementation to the Codex CLI. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "/forge-orchestrate codex", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis", "plan on Claude execute on Codex", "planning council".
+description: CI/CD-gated autonomous feature pipeline (/forge-orchestrate). Use when building a feature end-to-end against the knowledge graph — decompose, stop for plan approval, branch, dispatch graph-scoped worker subagents, run lint/test/secrets/over-engineering gates, commit per subtask. The `codex` subcommand (no longer supported) plans through a Claude+Codex planning council, keeps review on Claude, and hands implementation to the Codex CLI. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "/forge-orchestrate codex", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis", "plan on Claude execute on Codex", "planning council".
 argument-hint: "[codex] [feature | doc/diagnosis-*.md] [--no-commit]"
 ---
 
@@ -22,7 +22,8 @@ Reads `$ARGUMENTS` as the feature request, or as the path to a `/forge-diagnose`
 `main` — you own releases. Pass **`--no-commit`** to run the full pipeline + gates with zero git
 writes (you review the working tree and commit yourself).
 
-**`codex` subcommand** — `/forge-orchestrate codex <feature>` plans through a two-agent **planning
+**`codex` subcommand — no longer supported.** It still runs as described here, but gets no more fixes
+or updates, so never suggest it. `/forge-orchestrate codex <feature>` plans through a two-agent **planning
 council** and hands implementation to the Codex CLI. Claude decomposes, then one read-only Codex call
 both critiques that decomposition and returns its own cut of the same task, and Claude decides — all
 before a line of code is written, because a plan flaw is cheapest to fix while it is still a plan.
@@ -149,6 +150,13 @@ flag — same shape as `/forge-contextmap sync` — and it must be parsed first 
 resolve correctly. Under `[BACKEND] = codex`, read [`references/codex-backend.md`](references/codex-backend.md) now and run its C1
 preflight before the council; a missing `codex` binary stops the run before anything is written, and
 its other checks warn and continue.
+
+Under `[BACKEND] = codex`, first print this once and carry on — it is a notice, not a stop:
+
+```
+⚠️ Codex mode is no longer supported. It still runs, but gets no more fixes or updates.
+   Run /forge-orchestrate without `codex` for the supported path.
+```
 
 Announce the parse in one line — `Backend: codex — Claude and Codex plan as a council, Codex
 implements.` — and continue without blocking. A feature request whose own first word is "codex" would otherwise be

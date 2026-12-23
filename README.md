@@ -33,7 +33,7 @@ Then, inside your project:
                            # and in existing-project mode only, with Node 18+ and Archify,
                            # renders doc/diagram/architecture.html
 /forge-orchestrate         # builds the next task off doc/task-list.md, on a branch
-                           # add `codex` to plan as a Claude+Codex council and execute on Codex
+                           # (`codex` mode still runs but is no longer supported)
                            # → review the diff
 /forge-merge               # lands that branch, verifies it, deletes it
 /forge-contextmap sync     # pulls the fresh graph back into your docs, and redraws the
@@ -242,7 +242,7 @@ rm -f ~/.claude/commands/forge-*.md   # only if you ever used a pre-skill instal
 - Claude Code. Any version for the manual install — the skills themselves use no version-gated
   features. The **plugin** install additionally needs a build with plugin support: run
   `claude plugin --help` and check that `marketplace` is listed. Verified on 2.1.220.
-- Codex CLI — only for `/forge-orchestrate codex`; the default Claude backend does not need it.
+- Codex CLI — only for `/forge-orchestrate codex`, which is no longer supported; the default Claude backend does not need it.
 - Python 3.10+ — for existing-project analysis, `/forge-contextmap sync`, `/forge-orchestrate`, and
   `/forge-audit` (all read the graph). **Not** required for new-project scaffolding.
   `/forge-contextmap` installs Graphify automatically when it needs it.
@@ -489,7 +489,10 @@ all gates with zero git writes — changes are left in the working tree for you 
 yourself. `/forge-orchestrate` never rebuilds the graph (that's `/forge-contextmap sync` or the post-commit
 hook), so commit or sync first if you have uncommitted structural changes.
 
-#### `codex` — plan on Claude, execute on Codex
+#### `codex` — plan on Claude, execute on Codex (no longer supported)
+
+> **Codex support has ended.** `/forge-orchestrate codex` still runs, but it gets no more fixes or
+> updates and may break as the Codex CLI changes. Use plain `/forge-orchestrate` instead.
 
 ```
 /forge-orchestrate codex add input validation to the checkout endpoint
