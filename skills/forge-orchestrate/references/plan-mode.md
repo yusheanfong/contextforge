@@ -107,3 +107,7 @@ Resume at **0b** (resolve `[PYTHON_CMD]`) and **0c**'s freshness note, then Phas
 as written. Re-run 3a's slice for every subtask and overwrite the plan's unsliced file lists —
 they were an estimate, and Phase 3a is authoritative. Under `[BACKEND] = codex`, run the council at
 1b before Phase 2: it was never dispatched, so nothing has critiqued this decomposition yet.
+
+ExitPlanMode already gave the 1c approval, so do not stop there again. **The exception is the
+council:** if it changed the approved plan, ended with a finding you did not incorporate, or was
+degraded, stop at 1c. The user approved a plan written before any of that existed.

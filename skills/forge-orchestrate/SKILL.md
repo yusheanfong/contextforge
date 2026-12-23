@@ -1,14 +1,15 @@
 ---
 name: forge-orchestrate
-description: CI/CD-gated autonomous feature pipeline (/forge-orchestrate). Use when building a feature end-to-end against the knowledge graph — decompose, branch, dispatch graph-scoped worker subagents, run lint/test/secrets/over-engineering gates, commit per subtask. The `codex` subcommand plans through a Claude+Codex planning council, keeps review on Claude, and hands implementation to the Codex CLI. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "/forge-orchestrate codex", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis", "plan on Claude execute on Codex", "planning council".
+description: CI/CD-gated autonomous feature pipeline (/forge-orchestrate). Use when building a feature end-to-end against the knowledge graph — decompose, stop for plan approval, branch, dispatch graph-scoped worker subagents, run lint/test/secrets/over-engineering gates, commit per subtask. The `codex` subcommand plans through a Claude+Codex planning council, keeps review on Claude, and hands implementation to the Codex CLI. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "/forge-orchestrate codex", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis", "plan on Claude execute on Codex", "planning council".
 argument-hint: "[codex] [feature | doc/diagnosis-*.md] [--no-commit]"
 ---
 
 # /forge-orchestrate — CI/CD-Gated Autonomous Feature Pipeline
 
-Take one feature request and run it end-to-end: parse intent → decompose → branch → dispatch
-graph-scoped worker subagents → run CI quality gates → commit per subtask → report. Asks
-questions **only when the request is genuinely ambiguous**; otherwise runs hands-off.
+Take one feature request and run it end-to-end: parse intent → decompose → **stop for the user's
+approval** → branch → dispatch graph-scoped worker subagents → run CI quality gates → commit per
+subtask → report. The plan approval (1c) happens on **every** run. Clarifying questions are asked
+**only when the request is genuinely ambiguous**; after approval it runs hands-off.
 
 This is a hierarchical multi-agent pipeline (Coordinator → Worker → Critic → Synthesis) where each
 worker is fed ONLY the doc files and graph nodes its subtask touches. Context isolation is derived
@@ -239,9 +240,8 @@ follow-up one, not scattered.
 
 Initialize the global state object with these subtasks.
 
-Print the decomposition for transparency, then **proceed immediately — no approval stop**
-(clarify-then-run). Under `[BACKEND] = codex` this print happens at 1b.4, once the plan is final;
-the last line becomes the council's:
+Print the decomposition, then **stop for approval at 1c**. Under `[BACKEND] = codex` this print
+happens at 1b.4, once the plan is final:
 
 ```
 Plan for [TASK] (branch [BRANCH]):
@@ -252,8 +252,7 @@ Subtask 2: [goal]
   success: [criterion]   depends on: 1      independent: no    gates: lint,test
 ...
 
-Running now. I'll stop only if a request is ambiguous, the planning council ends unresolved, or a
-gate fails 3×.
+Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 ```
 
 ### 1b. Planning council *(codex backend only — skip entirely when `[BACKEND] = claude`)*
@@ -285,14 +284,32 @@ whole budget.
    subtask numbers, so map it onto yours before using it to break ties. Then print the plan block
    above.
 
-**Then the approval policy:**
+**Then go to 1c.** Every council outcome stops there; what differs is what the user is shown:
 
-- **`verified`, or `flawed` with every finding incorporated** → continue to Phase 2 hands-off. No
-  stop. The normal path.
-- **Any finding you did not incorporate, or a degraded call** → print the final plan, Codex's
-  outstanding objection and the concrete risk it names, then **ask before executing**. A rejection
-  backed by evidence still stops here: with no verifying round, nothing checked it. Never describe
-  this as consensus. This is a pause, not an abort: 6z keeps the council artifacts.
+- **`verified`, or `flawed` with every finding incorporated** → the final plan.
+- **Any finding you did not incorporate, or a degraded call** → the final plan, plus Codex's
+  outstanding objection and the concrete risk it names. A rejection backed by evidence is still
+  shown: with no verifying round, nothing checked it. Never describe this as consensus.
+
+### 1c. Approval stop — every run, both backends
+
+With the plan printed, **end your turn and wait for the user's reply.** Do not create the branch,
+dispatch a worker or edit a file first. This holds however small or clear the task is, and for a
+diagnosis handoff too: a plan is cheapest to correct before any code exists, and once workers run the
+user can only correct a diff.
+
+- **Approved** → Phase 2, then hands-off from there.
+- **Changes requested** → revise the decomposition, print the whole plan again, and wait again. Under
+  `[BACKEND] = codex`, do not call the council a second time (its budget is one call); say that the
+  revision was not reviewed by Codex.
+- **Declined** → stop, and clean up via 6z.
+
+An answer to a clarifying question (0e), or a yes to which task to build (0d), is not approval of the
+plan: neither had shown it. If nobody can reply, as in a non-interactive run, stop with the plan
+printed. Silence is never approval.
+
+**After plan mode**, ExitPlanMode was this approval, so do not ask again. The one exception is in
+[`references/plan-mode.md`](references/plan-mode.md), *On approval*.
 
 ---
 
@@ -847,8 +864,8 @@ When all subtasks are complete:
 ### 6z. Scratch cleanup — reachable from every exit, not only from a finished run
 
 Phase 6 used to be the only place this happened, so every early exit leaked scratch. Call this step
-from **all** of them: the C1.1 no-`codex`-binary stop, a model-unavailable stop, the council's unresolved
-approval stop, a dirty-tree abort, the no-test-runner abort, a secrets hard block, a gate that failed
+from **all** of them: the C1.1 no-`codex`-binary stop, a model-unavailable stop, a plan declined at
+1c, a dirty-tree abort, the no-test-runner abort, a secrets hard block, a gate that failed
 3×, and the normal end of Phase 6.
 
 **What to delete:** `graphify-out/.orchestrate_slice.py`, plus every `graphify-out/.orchestrate_*`
@@ -859,8 +876,8 @@ session and owns its own files.
 
 **Two exits behave differently:**
 
-- **The council's approval stop is a pause, not an abort — keep everything.** The user is expected to
-  answer and continue, and the payloads, slices and round results are the state that continuation
+- **The approval stop (1c) is a pause, not an abort — keep everything.** The user is expected to
+  answer and continue, and any payloads, slices and council results are the state that continuation
   needs. Deleting them there turns a question into a restart.
 - **A C1.1 preflight stop needs no cleanup at all** — it fires before the run has written anything.
 
@@ -877,7 +894,7 @@ work, and that must be **reported and left in place**, never silently removed.
   releases and the merge. Pass `--no-commit` to run the full pipeline with zero git writes.
 - It never rebuilds the graph and never auto-runs `/forge-contextmap`. If `graphify-out/graph.json` is
   missing it hard-stops and asks you to run `/forge-contextmap` manually.
-- **A `/forge-diagnose` handoff runs straight through** — `/forge-orchestrate doc/diagnosis-<slug>.md`
+- **A `/forge-diagnose` handoff skips the re-investigation, not the approval** — `/forge-orchestrate doc/diagnosis-<slug>.md`
   reads the root cause, proposed fix, verification command, blast radius, and ruled-out branches out
   of the handoff instead of re-deriving them, and skips the ambiguity scan the diagnosis already
   answered.
