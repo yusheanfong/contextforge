@@ -34,8 +34,8 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 
 ## How a feature gets built
 
-1. **Plan.** You get what will change and why, in plain words, with the risks, the models that will be
-   used, and real options when there are any. Nothing is touched until you approve.
+1. **Plan.** You get what will change and why, in plain words, with the risks and real options when there are
+   any. It suggests a model for each role and asks which you want. Nothing is touched until you approve.
 2. **Build.** Claude workers build each part on a new branch, test first. Independent parts run side by
    side in separate checkouts.
 3. **Check.** Lint, tests, a secret scan and a read-only reviewer, for every part. A leaked secret blocks
@@ -49,6 +49,29 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 7. **You merge.** `/forge-merge` lands it locally, then asks about things that are easy to forget: a push, a
    version tag, a release page, an outdated README or repo description. At most three short questions, and
    nothing leaves your computer until you say yes.
+
+### Big jobs get lead agents
+
+You only ever talk to one session, the assistant. How it works depends on the size of the job, and the plan
+says which it is. You can ask for the other.
+
+```
+Small:  You → Assistant → builders + checkers
+
+Big:    You → Assistant → Lead: payments → builders + checkers
+                        → Lead: screens  → builders + checkers
+```
+
+- **A big job has two or more areas that can be built apart.** Each gets one lead, as many as the project
+  needs.
+- **The assistant settles what the areas share first**, such as a data format. Then it starts the leads, joins
+  their work and runs all the tests itself. It writes no code, so its memory stays free for you.
+- **Each lead works in its own worktree** (a separate copy of the project), so they cannot overwrite each
+  other. Questions come to you through the assistant.
+- **In [T3 Code](https://t3.codes), each lead is its own thread** that you can open to see its agents.
+  Elsewhere, leads are normal Claude agents.
+- **Big jobs use more of your allowance**, because each lead reads the project too. Cheaper models for
+  building keep that down.
 
 ## What it keeps in your project
 

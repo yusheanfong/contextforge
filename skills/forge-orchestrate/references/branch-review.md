@@ -5,7 +5,10 @@ parts can be right alone and wrong together.
 
 ## Which models exist
 
-- **Workers are Claude models**: whatever the Agent tool's `model` setting accepts.
+- **Leads, workers and checkers are Claude models**: whatever the Agent tool's `model` setting accepts.
+  Suggest one for each in the plan, and let the user pick. A cheaper, faster model for small edits with a
+  clear spec, and for checking them. A stronger one for leads, and where the work needs design judgment.
+  When the parts differ, say which part gets which.
 - **The branch reviewer is Opus by default**: a fresh Claude subagent with `model` `opus`, not one that
   built or reviewed a part.
 - **Another provider's model, such as Gemini, only when the user asks for it.** Never pick or suggest one
@@ -52,8 +55,7 @@ reviewer told what to think agrees.
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not
 start other agents. The repository is at [absolute path], checked out at the branch, so read any file
 you need around the diff. To see what happens when code is changed, copy the project to a new temporary
-folder, use absolute paths there, and delete that copy afterwards. Never change the repository, not even
-to put it back.
+folder, use absolute paths there, and delete that copy afterwards. Never change the repository, not even to put it back.
 
 Goal: [TASK]
 Done when: [each success criterion]

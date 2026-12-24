@@ -1,6 +1,6 @@
 ---
 name: forge-orchestrate
-description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents, runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a fresh Opus reviewer (or the model you name) check the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
+description: Plan, build, check and commit a whole feature (/forge-orchestrate). Use when building a feature end-to-end — it writes a plain-words plan, stops for approval, branches, dispatches worker subagents (led by one lead agent per area on a big job), runs lint/test/secrets/over-engineering checks, commits per subtask, tries the feature in the app's test version, has a fresh Opus reviewer (or the model you name) check the whole branch, and refreshes the project docs at the end. Also use to execute a /forge-diagnose handoff. Triggers include "/forge-orchestrate", "orchestrate this feature", "build the next task", "run the pipeline", "execute the diagnosis".
 argument-hint: "[feature | doc/diagnosis-*.md] [--no-commit] [--worker=<model>] [--reviewer=<model>|none]"
 ---
 
@@ -30,7 +30,7 @@ hands-off, and stops only for the cases named below.
   shell this runs in.
 
 **Track across phases:** `branch`, `subtasks[]` (goal, criterion, files, deps, independent, checks,
-status, `agent_id`, `commit_sha`), check results, files changed, rejected findings.
+status, `agent_id`, `commit_sha`), `leads[]` on a big job, check results, files changed, rejected findings.
 
 **Reference files** — read each only when its row applies:
 
@@ -39,6 +39,7 @@ status, `agent_id`, `commit_sha`), check results, files changed, rejected findin
 | [`references/plan-mode.md`](references/plan-mode.md) | plan mode is active |
 | [`references/task-list-formats.md`](references/task-list-formats.md) | `doc/task-list.md` exists (0b and Phase 6) |
 | [`references/worktree-mode.md`](references/worktree-mode.md) | 2+ independent subtasks, and commits are on |
+| [`references/lead-mode.md`](references/lead-mode.md) | the job is big (1b) |
 | [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
 | [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5f |
 | [`references/try-the-app.md`](references/try-the-app.md) | the `Try it:` line (1c), and 5e |
@@ -59,7 +60,7 @@ Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
 [`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
 **`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`. So do plain words, such as "use carbon on medium
 for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus unless the user
-chose another.
+chose another. `[LEAD]` and `[CHECKER]` have no flag: they come from plain words or the plan (1c).
 
 Then take the first that applies:
 
@@ -122,8 +123,18 @@ some languages, so an empty answer means nothing. Never install, build or wait f
 
 ### 1b. Split the work
 
-Break `[TASK]` into ordered subtasks, six at most. More than six means the request should be split:
-say so. For each record:
+**Small or big?** Decide this first, from the files in 1a.
+
+- **Small** — one area, or six subtasks or fewer that belong together. This session runs the workers itself.
+  Unsure → small.
+- **Big** — two or more areas that can be built apart, each with 2+ subtasks. Each area gets a lead agent,
+  which runs its own workers. Read [`references/lead-mode.md`](references/lead-mode.md) now. Not under
+  `[NO_COMMIT]`: leads need branches.
+
+If the user said which one they want, use that.
+
+Break `[TASK]`, or each area of a big job, into ordered subtasks, six at most. More than six that cannot be
+split into areas means the request should be split: say so. For each record:
 
 - **goal** — one line
 - **success criterion** — a check that can be run. Derive it from `[TASK_CRITERIA]` when that exists;
@@ -149,7 +160,8 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: built by [WORKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
+Models: [big job only: leads by [LEAD];] built by [WORKER]; checked by [CHECKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
+        Which models do you want? "go" uses these. Available: [models]
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 Check question: [one question that shows whether the riskiest part was understood]
@@ -157,8 +169,8 @@ Check question: [one question that shows whether the riskiest part was understoo
 
 **Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
-[`references/branch-review.md`](references/branch-review.md), and say in a few words that the user can
-change either model in their reply.
+[`references/branch-review.md`](references/branch-review.md). **The user picks the models**, so ask with the
+plan, in the same stop. Do not ask again about one they already named.
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -345,9 +357,10 @@ If `[RULED_OUT]` exists, append: "Already ruled out by the diagnosis — do not 
 ## PHASE 4: Build
 
 Dispatch each brief with the Agent tool, `subagent_type` `general-purpose` and
-`model` `[WORKER]` if the user chose one. Otherwise use a cheaper, faster
-model for a mechanical one- or two-file edit with a clear spec, and a stronger one where the work
-needs design judgment.
+`model` `[WORKER]`, as approved in the plan.
+
+**A big job** → follow [`references/lead-mode.md`](references/lead-mode.md) L3 to L7 instead of the rest of
+this phase and 5a to 5d, then go to 5e. The leads follow those parts for their own areas.
 
 **Record every worker's agent ID** in its subtask. 5c resumes that worker instead of starting a new
 one. Workers edit, test and report. They never commit.
@@ -402,8 +415,8 @@ saw.
 
 ### 5b. One read-only reviewer
 
-Dispatch one subagent for all the review checks. It runs the diff itself, so the diff never fills
-this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
+Dispatch one subagent, with `model` `[CHECKER]`, for all the review checks. It runs the diff itself, so
+the diff never fills this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
 the project to a new temporary folder and use absolute paths there.
 
 **The diff command must point at the right place**, or the reviewer passes an empty diff:
@@ -559,7 +572,8 @@ changes what a person sees, try that action again.
    ```
 
    Run `git status --porcelain` and name anything this run left behind.
-6. **Clean up worktrees** per [`references/worktree-mode.md`](references/worktree-mode.md). Do this on
+6. **Clean up worktrees** per [`references/worktree-mode.md`](references/worktree-mode.md), or L8 of
+   [`references/lead-mode.md`](references/lead-mode.md) on a big job. Do this on
    every early stop too, but a worktree holding uncommitted work is reported and left in place, never
    removed.
 7. **Report** what this session observed:
