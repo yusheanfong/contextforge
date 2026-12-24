@@ -55,7 +55,9 @@ reviewer told what to think agrees.
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not
 start other agents. The repository is at [absolute path], checked out at the branch, so read any file
 you need around the diff. To see what happens when code is changed, copy the project to a new temporary
-folder, use absolute paths there, and delete that copy afterwards. Never change the repository, not even to put it back.
+folder, use absolute paths there, and delete that copy afterwards. In the copy, never run a git command that
+writes (stash, checkout, restore, reset, commit): it can reach the real repository. Use `git show` to read
+old code. Never change the repository, not even to put it back.
 
 Goal: [TASK]
 Done when: [each success criterion]

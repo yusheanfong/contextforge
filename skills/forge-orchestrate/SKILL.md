@@ -417,7 +417,9 @@ saw.
 
 Dispatch one subagent, with `model` `[CHECKER]`, for all the review checks. It runs the diff itself, so
 the diff never fills this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
-the project to a new temporary folder and use absolute paths there.
+the project to a new temporary folder and use absolute paths there. A copied worktree still shares its git
+storage with the real project, so in a copy never run a git command that writes (`stash`, `checkout`,
+`restore`, `reset`, `commit`): get old code with `git show <commit>:<path>` and write it to the copy's file.
 
 **The diff command must point at the right place**, or the reviewer passes an empty diff:
 
