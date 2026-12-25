@@ -8,6 +8,8 @@ Read this only when `--no-commit` was passed. Everything in `SKILL.md` applies e
   (`git status --porcelain`), so the report separates the user's own edits from this run's.
 - **One worker at a time, and no leads.** With no commits between them, parallel workers would overwrite each
   other. A job that is too big for six subtasks has to be split, or run with commits: say so.
+- **In lean mode** 5f is the only review, as on any small job, and it sees every change at once. The next point
+  is for full mode, and for the parts lean checks early.
 - **The reviewer needs help telling subtasks apart.** Nothing commits, so `git diff -- [files]` shows
   every change so far. For any file an earlier subtask, or the user, already changed, add this to the
   reviewer's brief:

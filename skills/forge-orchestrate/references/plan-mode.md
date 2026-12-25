@@ -72,7 +72,8 @@ line each under *Decisions I made for you*.
 - **How it runs** also names the models, per *Which models exist* in
   [`branch-review.md`](branch-review.md), and says if code is sent to another company. Add how the
   feature will be tried, per [`try-the-app.md`](try-the-app.md). On a big job, name the leads. Ask which
-  models the user wants, and use your suggestion if they approve without naming any.
+  models the user wants, and use your suggestion if they approve without naming any. On the same line give the
+  number of agents for lean and for full. If they pick full and that adds leads, show the new plan first.
 - **How it runs** — the branch, one commit per subtask (or `--no-commit`), the checks this project
   has, and that the docs refresh at the end.
 - **Verify** — each subtask's success criterion, as commands.

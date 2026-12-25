@@ -29,7 +29,7 @@ hands-off, and stops only for the cases named below.
 - Run each git command as its own Bash call. `||`, heredocs and `2>/dev/null` do not work in every
   shell this runs in.
 
-**Track across phases:** `branch`, `subtasks[]` (goal, criterion, files, deps, independent, checks,
+**Track across phases:** `branch`, `mode`, `subtasks[]` (goal, criterion, files, deps, independent, checks,
 status, `agent_id`, `commit_sha`), `leads[]` on a big job, check results, files changed, rejected findings.
 
 **Reference files** — read each only when its row applies:
@@ -59,8 +59,14 @@ If you have been told to write your plan to a plan file and make no other edits,
 Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
 [`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
 **`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`. So do plain words, such as "use carbon on medium
-for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus unless the user
-chose another. `[LEAD]` and `[CHECKER]` have no flag: they come from plain words or the plan (1c).
+for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus and
+`[WORKER]` is Sonnet on medium effort, unless the user chose another. A worker model named without an effort
+gets medium too. `[CHECKER]` is Sonnet on high effort. `[LEAD]` and `[CHECKER]` have no flag: they come from
+plain words or the plan (1c).
+
+**`[MODE]` is lean**, unless the user says "full". Lean uses as few agents as is safe, because every agent
+costs the user allowance before it does any work. Full checks every subtask separately. Take the word out of
+the request.
 
 Then take the first that applies:
 
@@ -125,10 +131,9 @@ some languages, so an empty answer means nothing. Never install, build or wait f
 
 **Small or big?** Decide this first, from the files in 1a.
 
-- **Small** — one area, or six subtasks or fewer that belong together. This session runs the workers itself.
-  Unsure → small.
-- **Big** — two or more areas that can be built apart, each with 2+ subtasks. Each area gets a lead agent,
-  which runs its own workers. Read [`references/lead-mode.md`](references/lead-mode.md) now. Not under
+- **Small** — everything that is not big. This session runs the workers itself. Unsure → small.
+- **Big** — two or more areas that can be built apart, each with 2+ subtasks, and in lean mode more than six
+  subtasks in all. Each area gets a lead agent, which runs its own workers. Read [`references/lead-mode.md`](references/lead-mode.md) now. Not under
   `[NO_COMMIT]`: leads need branches.
 
 If the user said which one they want, use that.
@@ -160,14 +165,15 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: [big job only: leads by [LEAD];] built by [WORKER]; checked by [CHECKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
+Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
         Which models do you want? "go" uses these. Available: [models]
+Agents: lean, [N] ([who]); full, [N] ([what it adds]). "go" uses lean, "go, full" the other.
 
 Nothing has been changed yet. Reply "go" to build this, or tell me what to change.
 Check question: [one question that shows whether the riskiest part was understood]
 ```
 
-**Always include the `Try it:` and `Models:` lines**, in any plan format. Fill the first from
+**Always include the `Try it:`, `Models:` and `Agents:` lines**, in any plan format. Fill the first from
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
 [`references/branch-review.md`](references/branch-review.md). **The user picks the models**, so ask with the
 plan, in the same stop. Do not ask again about one they already named.
@@ -176,6 +182,8 @@ plan, in the same stop. Do not ask again about one they already named.
 
 - **Approved** → Phase 2. "go" without answering the check question is still approval. If they answer
   and the answer is off, explain that part again first.
+- **"go, full"** → approval too, unless full turns a small job into a big one. Those leads were never shown:
+  give the new plan and wait again.
 - **Changes requested** → revise, show the whole plan again, wait again.
 - **Declined** → stop.
 
@@ -312,8 +320,11 @@ FIRST — before writing any code, read these. They are binding for this subtask
   [one existing doc per line, absolute path, each with a short what-it-is]
 Read the PRD only if this subtask names a `Builds: Fn` reference above.
 
-- The files listed are a starting point. Search further if you need to, but edit only what THIS
-  subtask needs.
+- Open the files listed first. You may open about 3 more source files. If you need more than that, stop and
+  report NEEDS_CONTEXT with what you found. Edit only what THIS subtask needs.
+- You re-read everything you have opened at every step, so keep it small: only the lines you need from a long
+  file, only totals and failures from a command, and several reads in one step. Sort many images with a
+  script and open only a few.
 - Test first, for any new behaviour or bug fix: write the test, run it, and watch it fail for the
   right reason (the behaviour is missing, not a typo or import error). Then write the code and run it
   again. If there is no test runner, or the change is docs, config or styling only, say so instead.
@@ -333,7 +344,7 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Never start, open or call the real (production) version of the app or its data. Tests use made-up data.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
-- Return: files changed, a short summary, the failing test output, the passing test output, and
+- Return: files changed, a short summary, the line that shows the test failing first, the passing totals, and
   NOTES: `path — name — why it is this way`, one per line, or "none". Only what would surprise the
   next reader.
 
@@ -349,6 +360,9 @@ GUARD: this list never removes tests, or any file the success criterion needs.
 ```
 <!-- /forge:shared-block minimal-ladder -->
 
+A worker that only investigates gets its own limits in place of the first two lines: one question, the files
+and results to start from, how many more it may open, and when to stop looking.
+
 If `[RULED_OUT]` exists, append: "Already ruled out by the diagnosis — do not re-investigate:
 [list]."
 
@@ -356,8 +370,9 @@ If `[RULED_OUT]` exists, append: "Already ruled out by the diagnosis — do not 
 
 ## PHASE 4: Build
 
-Dispatch each brief with the Agent tool, `subagent_type` `general-purpose` and
-`model` `[WORKER]`, as approved in the plan.
+Dispatch each brief with the Agent tool, `subagent_type` `general-purpose`, and
+`model` and `effort` from `[WORKER]`, as approved in the plan. Always pass the effort: left out, the worker
+runs at whatever the default is.
 
 **A big job** → follow [`references/lead-mode.md`](references/lead-mode.md) L3 to L7 instead of the rest of
 this phase and 5a to 5d, then go to 5e. The leads follow those parts for their own areas.
@@ -381,13 +396,23 @@ If a worker reports:
 
 ## PHASE 5: Check
 
-After each worker returns: 5a, then 5b, then commit.
+**Full:** after each worker returns: 5a, then 5b, then commit.
+
+**Lean:** after each worker returns: 5a, then commit. The review comes once, later:
+
+- **Small job** → 5f is the review. No separate checker. If the user asked for no final review, run 5b once
+  after the last subtask instead.
+- **A lead's area** → 5b once, after the area's last commit.
+- **Do not wait with these.** They get 5b before their commit in lean mode too, because later work is built
+  on them or nothing else would catch a mistake: shared parts (lead-mode L3); anything that touches payments,
+  logins or permissions, changes how data is stored, or deletes it; every subtask in a project with no tests.
 
 ### 5a. Run the checks
 
 Find the project's tools from its manifests (`package.json`, `pyproject.toml`, `go.mod`, `*.csproj`
 …), **or** from a `tests/` or `spec/` directory plus a runner on PATH. A missing manifest does not
-mean missing tools. Run what exists, and report what does not as `skipped` with the reason.
+mean missing tools. Run what exists, and report what does not as `skipped` with the reason. Print only the
+totals and the failures.
 
 **Only results printed by a command this session ran count.** A worker's or reviewer's claim about
 tests is something to check, never a result: it may not reach a commit message, a doc or the report.
@@ -415,24 +440,30 @@ saw.
 
 ### 5b. One read-only reviewer
 
-Dispatch one subagent, with `model` `[CHECKER]`, for all the review checks. It runs the diff itself, so
+Dispatch one subagent, with `model` and `effort` from `[CHECKER]`, for all the review checks. It runs the diff itself, so
 the diff never fills this session. Say in the brief: never change the project, not even to put it back; to try a change, copy
 the project to a new temporary folder and use absolute paths there. A copied worktree still shares its git
 storage with the real project, so in a copy never run a git command that writes (`stash`, `checkout`,
 `restore`, `reset`, `commit`): get old code with `git show <commit>:<path>` and write it to the copy's file.
 
+**Tell it what to check.** You planned this work, so you know where it can go wrong. Write up to 5 `MUST CHECK`
+questions, each with its path: where parts meet, the edge cases, what the plan called a risk, what a worker was
+unsure of. Ask, never say what you expect: a reviewer told that something is fine agrees. It answers each one,
+then looks once through the rest of the diff for what is not on the list, because a list has blind spots.
+
 **The diff command must point at the right place**, or the reviewer passes an empty diff:
 
+- lean, after the commits: `git diff [BASE]...HEAD`, or `git diff [START]...HEAD` for a lead's area
 - current checkout: `git diff -- [files]`, plus a direct read of any new untracked file
 - worktree mode: `git -C <worktree abs path> diff -- [files]`
 - `[NO_COMMIT]`: see [`references/no-commit.md`](references/no-commit.md)
 
 For each file run `git check-ignore -q <path>`. Exit `0` means ignored: `git diff` shows nothing for
 it, so list it as `NO-DIFF PATHS` and have the reviewer read the whole file. Exit `128` is an error:
-stop and report it. Never run `git diff --` with an empty file list.
+stop and report it. Run the diff with `--stat` first: an empty one is the wrong command, never a pass. Never run `git diff --` with an empty file list.
 
-The brief carries the subtask's goal and success criterion, the diff command, the no-diff paths, this
-list, and the checks below.
+The brief carries the goal and success criterion of each subtask in the diff, the `MUST CHECK` questions, the
+diff command, the no-diff paths, this list, and the checks below.
 
 <!-- forge:shared-block minimal-ladder variant:review -->
 1. Does this need to exist? → shouldn't (YAGNI)
@@ -460,6 +491,7 @@ It returns only:
 
 ```
 VERDICT: PASS | FAIL
+MUST CHECK:  each question — OK | WRONG, with the path:line that shows it
 FAILURES:    path:line — what is wrong, with the exact offending value, or "none"
 DELETE-LIST: path:line — reason, or "clean"
 NO-DIFF REVIEWED: paths, or "none"
@@ -478,6 +510,10 @@ worker will obey a wrong finding.
 Send failed checks and accepted findings to the **same** worker with `SendMessage` and its
 `agent_id`; its context is intact, so send only the errors. Start a new worker only if that one is
 gone. Then re-run 5a and 5b.
+
+**Already committed (lean)** → start one new worker for all the accepted findings, with only their `path:line`,
+what is wrong, and the test command. The first worker's checkout may be gone, and waking it means paying for
+all it read again. Then 5a, 5b on the uncommitted fix only, and commit it as `fix: [what]`.
 
 **Stop when the same check fails twice.** One failure gets one fix attempt. If that check fails
 again, stop, explain what was tried, and ask. If each round fails a *different* check, stop after 3
@@ -517,7 +553,8 @@ run changed, and say so.
 
 ### 5f. Review the whole branch once
 
-After 5e, and before the docs. Skip only when the user asked for no final review. Follow
+After 5e, and before the docs. Skip only when the user asked for no final review. On a small lean job this is
+the only review, so it also gets the checks listed there. Follow
 [`references/branch-review.md`](references/branch-review.md): send the branch, prove or reject each finding, recheck the rejections once, and give what is left to the user. If a fix
 changes what a person sees, try that action again.
 

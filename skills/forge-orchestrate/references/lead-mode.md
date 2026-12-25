@@ -26,6 +26,7 @@ Replace the numbered list in the plan with this. Everything else in 1c stays.
 
 ```
 Size: big — [N] leads, because [the areas, and why they can be built apart]
+Agents: lean, [N] ([leads, workers, one checker per lead, 1 final review]); full, [N] ([a checker per worker])
 
 Shared first: [what it is, exactly as agreed] — files: [paths], or "none"
 
@@ -41,7 +42,7 @@ subtasks. More leads, or different areas, than the approved plan is a change of 
 
 ## L3. Build the shared parts first
 
-After Phase 2, one worker builds them on `[BRANCH]`, through 5a to 5d as usual. **Commit them before any lead
+After Phase 2, one worker builds them on `[BRANCH]`, through 5a to 5d, with 5b before the commit in lean mode too: every lead builds on them. **Commit them before any lead
 starts**: a new worktree holds only what is committed. Note `git rev-parse HEAD` as `[START]`, and
 `git stash list`.
 
@@ -91,7 +92,9 @@ Your subtasks:
 1. [goal]
    done when: [criterion]   files: [paths]   after: none
 
-Models, chosen by the user: builders [WORKER]; checkers [CHECKER].
+Models, chosen by the user: builders [WORKER, and its effort]; checkers [CHECKER, and its effort]. Pass the
+effort every time you start one. An agent that only investigates counts as a builder here.
+Mode: [MODE].
 
 The plan is already approved. Read [SKILL]/SKILL.md, only Phase 3, Phase 4 and 5a to 5d, and follow them for
 your subtasks, with these differences:
@@ -99,7 +102,10 @@ your subtasks, with these differences:
   never push.
 - Skip what it says about a big job. You are the lead: never start another lead.
 - Start agents with the Agent tool, run_in_background false. Independent subtasks get a builder each, at
-  the same time, and every builder's work gets its own checker.
+  the same time.
+- Checkers: in full mode, one for every builder's work. In lean mode, one for the whole area, after its last
+  commit, on git diff [START]...HEAD. Phase 5 names what cannot wait for that. Either way you write its MUST
+  CHECK questions: you know this area best.
 - Two or more builders at once: follow [SKILL]/references/worktree-mode.md. There, <repo> is the name of
   your own worktree folder. Remove those worktrees and their branches before you report.
 - Run the checks yourself. An agent saying "tests pass" is not a result.

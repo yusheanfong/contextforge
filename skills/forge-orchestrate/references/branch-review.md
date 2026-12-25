@@ -1,14 +1,16 @@
 # One review of the whole branch, by a fresh reviewer
 
-Read this at 5f. Each part was already reviewed alone. This looks at the branch as one piece, where
+Read this at 5f. Each part was already reviewed alone, except on a small lean job. This looks at the branch as one piece, where
 parts can be right alone and wrong together.
 
 ## Which models exist
 
 - **Leads, workers and checkers are Claude models**: whatever the Agent tool's `model` setting accepts.
-  Suggest one for each in the plan, and let the user pick. A cheaper, faster model for small edits with a
-  clear spec, and for checking them. A stronger one for leads, and where the work needs design judgment.
-  When the parts differ, say which part gets which.
+  Suggest one for each in the plan, and let the user pick. When the parts differ, say which part gets which.
+  - **Workers** (builders, and agents that only investigate): Sonnet on medium effort. The plan or the lead
+    has already done the thinking, so the brief must leave no design choice open.
+  - **Leads**: a stronger model, because they make those choices.
+  - **Checkers**: Sonnet on high effort, told what to check by the session that planned the work (5b).
 - **The branch reviewer is Opus by default**: a fresh Claude subagent with `model` `opus`, not one that
   built or reviewed a part.
 - **Another provider's model, such as Gemini, only when the user asks for it.** Never pick or suggest one
@@ -78,6 +80,10 @@ For each finding give:
 At most 10, worst first. "No findings" is a good answer. Do not pad.
 ```
 
+**On a small lean job** nothing was reviewed before, so add 5b's four checks (spec, quality, over-engineering
+with its list, design) to the brief, and leave out the line that says not to report style, naming, or work
+outside the goal.
+
 When it returns, check that all three are unchanged (the last one catches an edit to a file that was
 already changed). If they are not, stop and
 show the user.
@@ -114,4 +120,5 @@ Final review: [model] — [N] findings: [N] fixed, [N] rejected, [N] for you to 
 
 **It failed, hit a usage limit, or returned nothing usable** → do not swap in another model. Finish the
 rest of the run, report `Final review: NOT DONE — [reason, and when the limit resets]`, and offer three
-choices: run it later, use a named other model, or merge without it. Never write it as passed.
+choices: run it later, use a named other model, or merge without it. Never write it as passed. On a small lean
+job nothing else has reviewed the branch, so run 5b once on it, and say that this is what was done.

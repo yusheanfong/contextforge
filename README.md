@@ -38,8 +38,8 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    any. It suggests a model for each role and asks which you want. Nothing is touched until you approve.
 2. **Build.** Claude workers build each part on a new branch, test first. Independent parts run side by
    side in separate checkouts.
-3. **Check.** Lint, tests, a secret scan and a read-only reviewer, for every part. A leaked secret blocks
-   the commit. If the same check fails twice, it stops and asks you.
+3. **Check.** Lint, tests and a secret scan, for every part. Parts that are risky to get wrong, such as
+   payments or logins, also get a read-only reviewer straight away. A leaked secret blocks the commit. If the same check fails twice, it stops and asks you.
 4. **Try it.** Claude starts the test version of your app, uses the new feature and shows you proof, such as
    a screenshot. It never touches the real version.
 5. **Second opinion.** A fresh Opus reviews the whole branch once, or the model you name. Claude fixes each finding or rejects
@@ -56,22 +56,29 @@ You only ever talk to one session, the assistant. How it works depends on the si
 says which it is. You can ask for the other.
 
 ```
-Small:  You → Assistant → builders + checkers
+Small:  You → Assistant → builders → final review
 
-Big:    You → Assistant → Lead: payments → builders + checkers
-                        → Lead: screens  → builders + checkers
+Big:    You → Assistant → Lead: payments → builders + 1 checker
+                        → Lead: screens  → builders + 1 checker
+                        → final review
 ```
 
-- **A big job has two or more areas that can be built apart.** Each gets one lead, as many as the project
-  needs.
+- **A big job has more than six parts, in two or more areas that can be built apart.** Each area gets one
+  lead, as many as the project needs.
 - **The assistant settles what the areas share first**, such as a data format. Then it starts the leads, joins
   their work and runs all the tests itself. It writes no code, so its memory stays free for you.
 - **Each lead works in its own worktree** (a separate copy of the project), so they cannot overwrite each
   other. Questions come to you through the assistant.
 - **In [T3 Code](https://t3.codes), each lead is its own thread** that you can open to see its agents.
   Elsewhere, leads are normal Claude agents.
-- **Big jobs use more of your allowance**, because each lead reads the project too. Cheaper models for
-  building keep that down.
+- **Each lead tells its checker what to check**, and the checker then looks for anything the lead missed.
+- **Big jobs use more of your allowance**, because each lead reads the project too.
+
+### Lean or full
+
+Every agent costs allowance before it does any work, so the default is **lean**: few agents, and one review
+instead of several. Say **"full"** for a separate checker on every part. The plan shows how many agents each
+one needs before you approve.
 
 ## What it keeps in your project
 
@@ -109,8 +116,9 @@ checks that the line exists. No proof, no arrow.
 
 | Option | Skill | Effect |
 |---|---|---|
-| `--worker=<model>` | orchestrate | which Claude model builds |
+| `--worker=<model>` | orchestrate | which Claude model builds. Sonnet on medium effort if you do not say |
 | `--reviewer=<model>` or `none` | orchestrate | which model reviews the whole branch. Opus if you do not say |
+| "full", in plain words | orchestrate | a separate checker for every part. Uses more of your allowance |
 | `--no-commit` | orchestrate | builds and checks, but leaves the changes uncommitted and makes no branch |
 | `doc/diagnosis-<name>.md` | orchestrate | builds the fix from a `/forge-diagnose` handoff |
 | `sync` | contextmap | refresh the docs after changing code some other way |
