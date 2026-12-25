@@ -48,6 +48,8 @@ git diff [BASE]...HEAD
 ```
 
 Under `[NO_COMMIT]`, use `git diff HEAD` plus the full text of new files. Never include ignored files.
+Changes the user already had there are not part of this run: name them under `Approved` as the user's own, or
+the reviewer calls them extras and they get removed.
 Note `git rev-parse HEAD`, `git status --porcelain` and `git diff HEAD | git hash-object --stdin` first.
 
 Send this brief. **Do not include your own opinion, the 5b verdicts, or findings already rejected**: a
@@ -62,27 +64,30 @@ writes (stash, checkout, restore, reset, commit): it can reach the real reposito
 old code. Never change the repository, not even to put it back.
 
 Goal: [TASK]
-Done when: [each success criterion]
+Approved: [each subtask as the user approved it: goal, done when, files. Add anything they agreed to later]
+Not doing: [the plan's list, or "none given"]
 Test output from this branch: [the real output]
 Tried in the app: [the 5e result, or NOT TRIED and why]
 Diff: [the diff, or for one too large to paste, the exact git diff command to run]
 
 Look for: behaviour that does not meet the goal; bugs; parts that disagree with each other; missing
 error handling at the edges (user input, files, network); data loss; security holes; tests that would
-pass even if the code were wrong.
-Do not report style, naming, or work outside the goal.
+pass even if the code were wrong; extras: anything built that Approved does not ask for or need, the same
+thing built twice, or more code or guards than the job needs.
+Code that an approved item needs in order to work is not an extra, even if the plan does not name it.
+Do not report style or naming, and do not suggest new work.
 
 For each finding give:
   [N] severity high | medium | low
   where: path:line
   wrong: what is wrong, in one sentence
   proof: the exact input or steps, and what happens. If you did not confirm it, write "not confirmed".
+         For an extra: what it adds, and why no approved item needs it.
 At most 10, worst first. "No findings" is a good answer. Do not pad.
 ```
 
 **On a small lean job** nothing was reviewed before, so add 5b's four checks (spec, quality, over-engineering
-with its list, design) to the brief, and leave out the line that says not to report style, naming, or work
-outside the goal.
+with its list, design) to the brief, and shorten the last `Do not` line to `Do not suggest new work.`
 
 When it returns, check that all three are unchanged (the last one catches an edit to a file that was
 already changed). If they are not, stop and
@@ -96,7 +101,10 @@ Open the cited code. Decide from the code, not from how sure the reviewer sounds
   then commit it as `fix: [what]`.
 - **Reject** → write one line of proof: the code line or command output that shows it is wrong. "I
   disagree" is not proof.
-- **Outside the goal** → list it in the report as possible later work. Do not build it.
+- **An extra that is already built** → search for what uses it. Something approved needs it → reject. Nothing
+  does → a worker removes it, with the tests that only cover it, then 5a and 5b on the removal, and commit it as
+  `fix: remove [what]`. If it seems worth keeping, or you cannot tell, leave it and ask the user in the report.
+- **New work outside the goal** → list it in the report as possible later work. Do not build it.
 
 A test settles a dispute only if it fails without the change and passes with it.
 
