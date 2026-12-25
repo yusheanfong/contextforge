@@ -74,6 +74,12 @@ Big:    You → Assistant → Lead: payments → builders + 1 checker
 - **Each lead tells its checker what to check**, and the checker then looks for anything the lead missed.
 - **Big jobs use more of your allowance**, because each lead reads the project too.
 
+### Just checking
+
+Ask for an answer instead of a change, such as "check what would make this faster, no actual changes". You
+approve a plan as usual. Then agents investigate, a checker tries to prove the main findings wrong, and you get
+a ranked report. Nothing in your project changes.
+
 ### Lean or full
 
 Every agent costs allowance before it does any work, so the default is **lean**: few agents, and one review

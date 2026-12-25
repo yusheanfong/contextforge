@@ -71,6 +71,15 @@ git worktree add ../<repo>-<area> -b [BRANCH]-<area> [BRANCH]
 If the lead reports that it cannot start agents, do not let it build alone. Run its subtasks from here,
 as a small job.
 
+**Heavy commands take turns.** Leads share one computer, and two full test runs or builds at once can slow it to
+a crawl or make tests fail for no real reason. `[LOCK]` is the absolute path of a folder that does not exist
+yet, in the temporary folder, never in the project. Before a command that keeps the computer busy for more
+than about 30 seconds, a lead or its agent runs `mkdir [LOCK]`. That works for only one of them at a time.
+
+- It worked → run the command, then `rmdir [LOCK]`, also when the command failed.
+- It already exists → do lighter work and try again later, or wait in one command. Never remove a lock someone
+  else made. Still there after 15 minutes → report BLOCKED.
+
 **The lead's brief.** A lead sees nothing of this session. `[SKILL]` is the absolute path of the folder
 holding this skill's `SKILL.md`. Fill this in and send it:
 
@@ -82,6 +91,8 @@ Feature: [TASK]
 Your area: [area]. Paths you own: [paths]
 Shared parts, already built, do not change them: [exactly what was agreed, and where it is]
 Being built by others now, do not touch: [area — paths, one per line]
+Lock for heavy commands: [LOCK]. The rules are under "Heavy commands take turns" in
+[SKILL]/references/lead-mode.md. Pass them on to your agents.
 
 Work in: [worktree absolute path / the folder you start in]. Make every edit and run every command there.
 Main checkout, read only: [absolute path]. The docs are there, in doc/.
@@ -137,8 +148,9 @@ QUESTION:  [only for NEEDS_DECISION or BLOCKED: what, the options, your recommen
 - **BLOCKED on a refused commit** → run that exact command from here, after `cd` into the lead's worktree, so
   the user gets the question in this session. Then tell the lead to go on. If it is refused here too, stop.
 - **BLOCKED** for another reason, or the same check failed twice → Phase 4's rules for a blocked worker.
-- **A lead stopped halfway**, for example at a usage limit → its finished subtasks are committed. Continue
-  the same lead, or start a new one on that branch with only what is left. Say so in the report.
+- **A lead stopped halfway** → its finished subtasks are committed. Continue the same lead, or start a new one
+  on that branch with only what is left. Say so in the report. At a usage limit, Phase 4's rule comes first:
+  the other leads are about to stop too. Remove a lock that a stopped lead left behind.
 
 Do not read a lead's thread or its diffs to follow along. The report is enough, and L6 checks the work.
 

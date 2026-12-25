@@ -41,6 +41,7 @@ status, `agent_id`, `commit_sha`), `leads[]` on a big job, check results, files 
 | [`references/worktree-mode.md`](references/worktree-mode.md) | 2+ independent subtasks, and commits are on |
 | [`references/lead-mode.md`](references/lead-mode.md) | the job is big (1b) |
 | [`references/no-commit.md`](references/no-commit.md) | `--no-commit` was passed |
+| [`references/check-only.md`](references/check-only.md) | the user wants an answer and no change (0b) |
 | [`references/branch-review.md`](references/branch-review.md) | choosing models (1c), and 5f |
 | [`references/try-the-app.md`](references/try-the-app.md) | the `Try it:` line (1c), and 5e |
 | [`references/release-readiness.md`](references/release-readiness.md) | Phase 6, when the project is released somewhere |
@@ -67,6 +68,9 @@ plain words or the plan (1c).
 **`[MODE]` is lean**, unless the user says "full". Lean uses as few agents as is safe, because every agent
 costs the user allowance before it does any work. Full checks every subtask separately. Take the word out of
 the request.
+
+**Check only.** The user asks to find something out and change nothing → read
+[`references/check-only.md`](references/check-only.md) now. Unsure whether they want changes → ask.
 
 Then take the first that applies:
 
@@ -391,6 +395,11 @@ If a worker reports:
 - **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
 - **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
   back to the user. Never retry unchanged.
+
+**An agent stopped by a usage limit** → every agent shares that limit, so start nothing until it resets. Tell
+the user when that is and what is finished. Afterwards, look at what was saved first: commits, uncommitted
+edits, findings files. Continue only what is missing, in the same agent if it still answers, otherwise in a
+new one that gets what was saved. Never start the whole job again.
 
 ---
 
