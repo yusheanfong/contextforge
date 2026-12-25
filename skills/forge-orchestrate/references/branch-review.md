@@ -1,13 +1,18 @@
 # One review of the whole branch, by a fresh reviewer
 
-Read this at 5f. Each part was already reviewed alone. This looks at the branch as one piece, where
+Read this at 5f. Each part was already reviewed alone, except on a small lean job. This looks at the branch as one piece, where
 parts can be right alone and wrong together.
 
 ## Which models exist
 
-- **Workers are Claude models**: whatever the Agent tool's `model` setting accepts.
-- **The branch reviewer is Opus by default**: a fresh Claude subagent with `model` `opus`, not one that
-  built or reviewed a part.
+- **Leads, workers and checkers are Claude models**: whatever the Agent tool's `model` setting accepts.
+  Suggest one for each in the plan, and let the user pick. When the parts differ, say which part gets which.
+  - **Workers** (builders, and agents that only investigate): Sonnet on medium effort. The plan or the lead
+    has already done the thinking, so the brief must leave no design choice open.
+  - **Leads**: a stronger model, because they make those choices.
+  - **Checkers**: Sonnet on high effort, told what to check by the session that planned the work (5b).
+- **The branch reviewer is Opus on high effort by default**: a fresh Claude subagent with `model` `opus` and
+  `effort` `high`, not one that built or reviewed a part. Always pass the effort: left out, it runs lower.
 - **Another provider's model, such as Gemini, only when the user asks for it.** Never pick or suggest one
   because it is available: it uses up a separate allowance and sends the code to another company. In T3
   Code, `orchestrator_capabilities` lists these models and `delegate_task` starts one.
@@ -52,8 +57,9 @@ reviewer told what to think agrees.
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not
 start other agents. The repository is at [absolute path], checked out at the branch, so read any file
 you need around the diff. To see what happens when code is changed, copy the project to a new temporary
-folder, use absolute paths there, and delete that copy afterwards. Never change the repository, not even
-to put it back.
+folder, use absolute paths there, and delete that copy afterwards. In the copy, never run a git command that
+writes (stash, checkout, restore, reset, commit): it can reach the real repository. Use `git show` to read
+old code. Never change the repository, not even to put it back.
 
 Goal: [TASK]
 Done when: [each success criterion]
@@ -73,6 +79,10 @@ For each finding give:
   proof: the exact input or steps, and what happens. If you did not confirm it, write "not confirmed".
 At most 10, worst first. "No findings" is a good answer. Do not pad.
 ```
+
+**On a small lean job** nothing was reviewed before, so add 5b's four checks (spec, quality, over-engineering
+with its list, design) to the brief, and leave out the line that says not to report style, naming, or work
+outside the goal.
 
 When it returns, check that all three are unchanged (the last one catches an edit to a file that was
 already changed). If they are not, stop and
@@ -110,4 +120,5 @@ Final review: [model] — [N] findings: [N] fixed, [N] rejected, [N] for you to 
 
 **It failed, hit a usage limit, or returned nothing usable** → do not swap in another model. Finish the
 rest of the run, report `Final review: NOT DONE — [reason, and when the limit resets]`, and offer three
-choices: run it later, use a named other model, or merge without it. Never write it as passed.
+choices: run it later, use a named other model, or merge without it. Never write it as passed. On a small lean
+job nothing else has reviewed the branch, so run 5b once on it, and say that this is what was done.

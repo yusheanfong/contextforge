@@ -51,6 +51,8 @@ Both halves of Phase 5 need that same path:
   cwd — *not* the worktree. Its payload MUST carry the absolute worktree path and use
   `git -C <worktree abs path> diff -- [files]`. A bare `git diff` returns nothing there and the
   reviewer reports `VERDICT: PASS` on an empty diff.
+- **In lean mode** there is usually no reviewer here. The review comes after merge-back, on the branch
+  everything was merged into (`SKILL.md`, Phase 5).
 
 After a worker passes its gates, its subtask is committed **on its sub-branch inside its worktree**
 (5d below), then merged back.

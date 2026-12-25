@@ -65,12 +65,15 @@ line each under *Decisions I made for you*.
 
 ## Filling the plan
 
-- **What changes** — one subtask per row, with the files 1a found.
+- **What changes** — one subtask per row, with the files 1a found. On a big job, the shared parts come first
+  and each row names its area.
 - **Decisions I made for you** — assumptions from 0c, the option chosen and those rejected, the branch
   name, and from a diagnosis handoff the fix direction it set.
 - **How it runs** also names the models, per *Which models exist* in
   [`branch-review.md`](branch-review.md), and says if code is sent to another company. Add how the
-  feature will be tried, per [`try-the-app.md`](try-the-app.md).
+  feature will be tried, per [`try-the-app.md`](try-the-app.md). On a big job, name the leads. Ask which
+  models the user wants, and use your suggestion if they approve without naming any. On the same line give the
+  number of agents for lean and for full. If they pick full and that adds leads, show the new plan first.
 - **How it runs** — the branch, one commit per subtask (or `--no-commit`), the checks this project
   has, and that the docs refresh at the end.
 - **Verify** — each subtask's success criterion, as commands.
