@@ -11,8 +11,8 @@ parts can be right alone and wrong together.
     has already done the thinking, so the brief must leave no design choice open.
   - **Leads**: a stronger model, because they make those choices.
   - **Checkers**: Sonnet on high effort, told what to check by the session that planned the work (5b).
-- **The branch reviewer is Opus by default**: a fresh Claude subagent with `model` `opus`, not one that
-  built or reviewed a part.
+- **The branch reviewer is Opus on high effort by default**: a fresh Claude subagent with `model` `opus` and
+  `effort` `high`, not one that built or reviewed a part. Always pass the effort: left out, it runs lower.
 - **Another provider's model, such as Gemini, only when the user asks for it.** Never pick or suggest one
   because it is available: it uses up a separate allowance and sends the code to another company. In T3
   Code, `orchestrator_capabilities` lists these models and `delegate_task` starts one.

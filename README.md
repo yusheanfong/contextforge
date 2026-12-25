@@ -117,7 +117,7 @@ checks that the line exists. No proof, no arrow.
 | Option | Skill | Effect |
 |---|---|---|
 | `--worker=<model>` | orchestrate | which Claude model builds. Sonnet on medium effort if you do not say |
-| `--reviewer=<model>` or `none` | orchestrate | which model reviews the whole branch. Opus if you do not say |
+| `--reviewer=<model>` or `none` | orchestrate | which model reviews the whole branch. Opus on high effort if you do not say |
 | "full", in plain words | orchestrate | a separate checker for every part. Uses more of your allowance |
 | `--no-commit` | orchestrate | builds and checks, but leaves the changes uncommitted and makes no branch |
 | `doc/diagnosis-<name>.md` | orchestrate | builds the fix from a `/forge-diagnose` handoff |

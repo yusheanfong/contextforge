@@ -59,7 +59,7 @@ If you have been told to write your plan to a plan file and make no other edits,
 Strip flags first. **`--no-commit`** sets `[NO_COMMIT] = true`; read
 [`references/no-commit.md`](references/no-commit.md) now. **`--worker=<model>`** and
 **`--reviewer=<model>`** set `[WORKER]` and `[REVIEWER]`. So do plain words, such as "use carbon on medium
-for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus and
+for review": take them out of the request too, and keep the effort. `[REVIEWER]` is Opus on high effort and
 `[WORKER]` is Sonnet on medium effort, unless the user chose another. A worker model named without an effort
 gets medium too. `[CHECKER]` is Sonnet on high effort. `[LEAD]` and `[CHECKER]` have no flag: they come from
 plain words or the plan (1c).
@@ -165,7 +165,7 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort if chosen] ([not a Claude model: sends this branch's code to <company>])
+Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
         Which models do you want? "go" uses these. Available: [models]
 Agents: lean, [N] ([who]); full, [N] ([what it adds]). "go" uses lean, "go, full" the other.
 
