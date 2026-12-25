@@ -42,7 +42,7 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    payments or logins, also get a read-only reviewer straight away. A leaked secret blocks the commit. If the same check fails twice, it stops and asks you.
 4. **Try it.** Claude starts the test version of your app, uses the new feature and shows you proof, such as
    a screenshot. It never touches the real version.
-5. **Second opinion.** A fresh Opus reviews the whole branch once, or the model you name. Claude fixes each finding or rejects
+5. **Second opinion.** A fresh Opus reviews the whole branch once, or the model you name, and looks for anything you didn't approve. Claude fixes each finding or rejects
    it with proof, the reviewer rechecks the rejections once, and whatever is still disputed comes to you.
 6. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
    another, you are asked which is right.
