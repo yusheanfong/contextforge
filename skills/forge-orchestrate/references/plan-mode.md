@@ -68,7 +68,8 @@ line each under *Decisions I made for you*.
 - **What changes** — one subtask per row, with the files 1a found. On a big job, the shared parts come first
   and each row names its area.
 - **Decisions I made for you** — assumptions from 0c, the option chosen and those rejected, the branch
-  name, and from a diagnosis handoff the fix direction it set.
+  name, and from a diagnosis handoff the fix direction it set. When 1a found other places, add the
+  `Also used in:` line here, by the rules in 1c.
 - **How it runs** also names the models, per *Which models exist* in
   [`branch-review.md`](branch-review.md), and says if code is sent to another company. Add how the
   feature will be tried, per [`try-the-app.md`](try-the-app.md). On a big job, name the leads. Ask which

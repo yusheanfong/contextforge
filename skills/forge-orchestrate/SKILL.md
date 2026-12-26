@@ -127,6 +127,12 @@ git grep -liE "<term>|<term>" -- . ":(exclude)doc" ":(exclude)graphify-out"
 On a large repo, filter `git ls-files` by path instead of printing all of it. Open only what you need
 to tell which files the change touches. Aim for the 1–12 files that matter, most relevant first.
 
+**Where else is it?** When the task changes something that already exists (an icon, a colour, wording, a
+layout, a behaviour, a rule, a bug), look once for its other uses: by name, by content (the drawing code, the
+value, the exact words), and in similar files by the job it does. Mark each as **shared** (one source, so one
+edit changes every place) or **copied**. A diagnosis handoff needs this too: its §8 lists what uses the fixed
+code, not copies of the bug. Skip it for typos.
+
 **Optional extra:** if `graphify-out/graph.json` already exists and `graphify` is installed,
 `graphify query "<task in a few words>"` can suggest more files. It is a hint: it misses links in
 some languages, so an empty answer means nothing. Never install, build or wait for a graph.
@@ -167,6 +173,8 @@ How it works: [plain words — what will change and why this way; explain a tech
 2. [goal]
    done when: [criterion]   files: [paths]   after: 1
 
+Also used in: [each other place: shared or copied]. "go" changes [which]; [which] stay as they are. [Not checked: what]
+              Do you want all, only this one, or some?
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
 Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
@@ -181,6 +189,17 @@ Check question: [one question that shows whether the riskiest part was understoo
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
 [`references/branch-review.md`](references/branch-review.md). **The user picks the models**, so ask with the
 plan, in the same stop. Do not ask again about one they already named.
+
+**Include `Also used in:` whenever 1a found other places**, in any plan format. Otherwise the user finds out
+after the build that one page changed and four did not, or that all five did.
+
+- The subtasks do exactly what the line says "go" does. Recommend one choice. If the user already said "only"
+  or "all", show the places and leave the question out. Naming one page is not an answer: they may not know
+  about the others.
+- For copies, offer one shared version as another choice. It is never part of "go" unasked.
+- "Only this one" of something shared → the shared source stays as it is, and this place gets its own version.
+- A bug in shared code is fixed at its source, so there is no question: list the places that change with it.
+- Record the answer with the approved plan: what changes, and what stays on purpose.
 
 **End your turn and wait.** Do not create the branch, dispatch a worker or edit a file first.
 
@@ -292,7 +311,7 @@ Skip under `[NO_COMMIT]`.
 ## PHASE 3: Prepare each worker's brief
 
 A worker sees only its brief, never this session. Build it from the subtask's goal, success
-criterion and files, then:
+criterion, files and the `Also used in:` answer (which places change, which stay as they are), then:
 
 **Doc paths, not doc text.** List `doc/*.md` once per run, from the file system rather than git, and
 name only files that exist. With no `doc/`, skip this and drop the `FIRST` block below.
@@ -346,6 +365,9 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Do NOT edit secrets, .env files, lockfiles, generated files or vendored code. If the subtask needs
   that, stop and report NEEDS_CONTEXT: only the user can allow it.
 - Never start, open or call the real (production) version of the app or its data. Tests use made-up data.
+- The user has already chosen where this change applies, so do not search for more places. If you find one this
+  brief does not name, or a shared file whose edit would change one, stop BEFORE editing it and report
+  NEEDS_DECISION with the places.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
 - Return: files changed, a short summary, the line that shows the test failing first, the passing totals, and
@@ -393,6 +415,8 @@ one. Workers edit, test and report. They never commit.
 If a worker reports:
 
 - **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
+- **NEEDS_DECISION** → ask the user, with the places and your recommendation. Add the answer
+  to the approved plan, so the reviewers see it, then resume the worker.
 - **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
   back to the user. Never retry unchanged.
 
@@ -471,8 +495,8 @@ For each file run `git check-ignore -q <path>`. Exit `0` means ignored: `git dif
 it, so list it as `NO-DIFF PATHS` and have the reviewer read the whole file. Exit `128` is an error:
 stop and report it. Run the diff with `--stat` first: an empty one is the wrong command, never a pass. Never run `git diff --` with an empty file list.
 
-The brief carries the goal and success criterion of each subtask in the diff, the `MUST CHECK` questions, the
-diff command, the no-diff paths, this list, and the checks below.
+The brief carries the goal and success criterion of each subtask in the diff, what the user chose about other
+places, the `MUST CHECK` questions, the diff command, the no-diff paths, this list, and the checks below.
 
 <!-- forge:shared-block minimal-ladder variant:review -->
 1. Does this need to exist? → shouldn't (YAGNI)
@@ -492,7 +516,7 @@ diff command, the no-diff paths, this list, and the checks below.
    A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
 3. **Over-engineering** — walk the list above and return a delete-list. Never list a test, or a file
    the success criterion needs. One exception: a test that repeats the source, or checks exactly what
-   another test already checks.
+   another test already checks. A separate version the user chose to keep is not duplication.
 4. **Design** — UI subtask with a `doc/design-brief.md`: every colour, font size, spacing and radius
    is one of its tokens, and every component is one of its components.
 

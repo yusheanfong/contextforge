@@ -42,7 +42,7 @@ from the settings that are really in use, that the data and services are the tes
 ## T2. Use it
 
 Dispatch one fresh `general-purpose` subagent, not the one that built the feature. Give it the goal, the
-success criteria, `doc/how-to-check.md`, the T1 result, and these rules:
+success criteria, the approved `Also used in:` line if there is one, `doc/how-to-check.md`, the T1 result, and these rules:
 
 ```
 Try this feature as a person would, in the test version only. You are checking it, not fixing it: do not
@@ -51,6 +51,7 @@ edit the project.
    or account is not the test one named there, stop at once and report it.
 2. Do the feature's main action. Then one thing a person would get wrong (empty, misspelled, twice).
    Then one existing action from the document that this change could have broken.
+   If other places share what was changed, also open one: it changed if it should, and did not if it should not.
 3. Keep proof of each: a screenshot for a screen, the exact command and its output for anything else.
    Save files in doc/proof/[branch name without slashes]/, or a temporary folder if there is no doc/.
 4. Stop everything you started, by its own process id. Remove only the test data you made.
