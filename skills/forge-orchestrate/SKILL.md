@@ -368,6 +368,9 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - The user has already chosen where this change applies, so do not search for more places. If you find one this
   brief does not name, or a shared file whose edit would change one, stop BEFORE editing it and report
   NEEDS_DECISION with the places.
+- Fix the cause, never hide the problem: no skipped test, ignored error, retry, longer timeout or hardcoded
+  value to get past a failure. Only a workaround works, or the real fix is much bigger than this subtask →
+  stop and report NEEDS_DECISION.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
 - Return: files changed, a short summary, the line that shows the test failing first, the passing totals, and
@@ -415,7 +418,7 @@ one. Workers edit, test and report. They never commit.
 If a worker reports:
 
 - **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
-- **NEEDS_DECISION** → ask the user, with the places and your recommendation. Add the answer
+- **NEEDS_DECISION** → ask the user, with the places or the workaround and your recommendation. Add the answer
   to the approved plan, so the reviewers see it, then resume the worker.
 - **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
   back to the user. Never retry unchanged.
@@ -496,7 +499,7 @@ it, so list it as `NO-DIFF PATHS` and have the reviewer read the whole file. Exi
 stop and report it. Run the diff with `--stat` first: an empty one is the wrong command, never a pass. Never run `git diff --` with an empty file list.
 
 The brief carries the goal and success criterion of each subtask in the diff, what the user chose about other
-places, the `MUST CHECK` questions, the diff command, the no-diff paths, this list, and the checks below.
+places or a workaround, the `MUST CHECK` questions, the diff command, the no-diff paths, this list, and the checks below.
 
 <!-- forge:shared-block minimal-ladder variant:review -->
 1. Does this need to exist? → shouldn't (YAGNI)
@@ -514,6 +517,8 @@ places, the `MUST CHECK` questions, the diff command, the no-diff paths, this li
 2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
    comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
    A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
+   Does the diff hide a problem (skipped test, ignored error, retry, longer timeout, hardcoded value)
+   instead of fixing its cause? That is a failure, unless the user approved that workaround.
 3. **Over-engineering** — walk the list above and return a delete-list. Never list a test, or a file
    the success criterion needs. One exception: a test that repeats the source, or checks exactly what
    another test already checks. A separate version the user chose to keep is not duplication.

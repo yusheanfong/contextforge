@@ -72,7 +72,8 @@ Diff: [the diff, or for one too large to paste, the exact git diff command to ru
 
 Look for: behaviour that does not meet the goal; bugs; parts that disagree with each other; missing
 error handling at the edges (user input, files, network); data loss; security holes; tests that would
-pass even if the code were wrong; extras: anything built that Approved does not ask for or need, the same
+pass even if the code were wrong; a problem hidden instead of fixed at its cause (skipped test, ignored
+error, retry, longer timeout, hardcoded value), unless Approved allows it; extras: anything built that Approved does not ask for or need, the same
 thing built twice, or more code or guards than the job needs.
 Code that an approved item needs in order to work is not an extra, even if the plan does not name it. Nor is a
 separate version the user chose to keep.

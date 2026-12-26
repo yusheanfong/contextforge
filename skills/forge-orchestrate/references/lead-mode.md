@@ -123,7 +123,7 @@ your subtasks, with these differences:
   your own worktree folder. Remove those worktrees and their branches before you report.
 - Run the checks yourself. An agent saying "tests pass" is not a result.
 - Never ask the user anything. If something needs a decision (scope, another place that uses the same
-  thing, data, money, a login, a protected file, a shared part that has to change), commit what is finished, stop, and report NEEDS_DECISION.
+  thing, a workaround, data, money, a login, a protected file, a shared part that has to change), commit what is finished, stop, and report NEEDS_DECISION.
 - A secret in the diff: do not commit. Stop and report where it is, never its value.
 - A commit that is refused: leave the files staged, stop, and report BLOCKED with the exact command. Never
   reach the commit another way.
