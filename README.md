@@ -36,6 +36,8 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 
 1. **Plan.** You get what will change and why, in plain words, with the risks and real options when there are
    any. It suggests a model for each role and asks which you want. Nothing is touched until you approve.
+   If what you want to change is also used elsewhere, such as one icon on five pages, it asks: all, only this
+   one, or some?
 2. **Build.** Claude workers build each part on a new branch, test first. Independent parts run side by
    side in separate checkouts.
 3. **Check.** Lint, tests and a secret scan, for every part. Parts that are risky to get wrong, such as
