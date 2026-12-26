@@ -99,6 +99,8 @@ Main checkout, read only: [absolute path]. The docs are there, in doc/.
 First run: git merge-base --is-ancestor [START] HEAD
 If it fails, stop and report BLOCKED: you are missing the shared parts.
 
+Same thing in other places, as the user chose: [what changes, what stays as it is, or "nothing"]
+
 Your subtasks:
 1. [goal]
    done when: [criterion]   files: [paths]   after: none
@@ -120,8 +122,8 @@ your subtasks, with these differences:
 - Two or more builders at once: follow [SKILL]/references/worktree-mode.md. There, <repo> is the name of
   your own worktree folder. Remove those worktrees and their branches before you report.
 - Run the checks yourself. An agent saying "tests pass" is not a result.
-- Never ask the user anything. If something needs a decision (scope, data, money, a login, a protected
-  file, a shared part that has to change), commit what is finished, stop, and report NEEDS_DECISION.
+- Never ask the user anything. If something needs a decision (scope, another place that uses the same
+  thing, a workaround, data, money, a login, a protected file, a shared part that has to change), commit what is finished, stop, and report NEEDS_DECISION.
 - A secret in the diff: do not commit. Stop and report where it is, never its value.
 - A commit that is refused: leave the files staged, stop, and report BLOCKED with the exact command. Never
   reach the commit another way.
@@ -143,6 +145,8 @@ QUESTION:  [only for NEEDS_DECISION or BLOCKED: what, the options, your recommen
 
 - **NEEDS_DECISION** → ask the user, naming the area, then send the answer to the same lead:
   `t3_thread_send` with its `childThreadId`, or `SendMessage` with its agent ID. Other leads keep going.
+  If the answer changes something in another area, send it to that area's lead too. Already joined → build it on
+  `[BRANCH]` as its own subtask.
 - **A shared part has to change** → it affects every area that uses it. Agree the change with the user, build
   it on `[BRANCH]`, then tell each of those leads to merge `[BRANCH]` into its own branch.
 - **BLOCKED on a refused commit** → run that exact command from here, after `cd` into the lead's worktree, so

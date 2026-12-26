@@ -65,16 +65,18 @@ old code. Never change the repository, not even to put it back.
 
 Goal: [TASK]
 Approved: [each subtask as the user approved it: goal, done when, files. Add anything they agreed to later]
-Not doing: [the plan's list, or "none given"]
+Not doing: [the plan's list, and places the user chose to leave as they are, or "none given"]
 Test output from this branch: [the real output]
 Tried in the app: [the 5e result, or NOT TRIED and why]
 Diff: [the diff, or for one too large to paste, the exact git diff command to run]
 
 Look for: behaviour that does not meet the goal; bugs; parts that disagree with each other; missing
 error handling at the edges (user input, files, network); data loss; security holes; tests that would
-pass even if the code were wrong; extras: anything built that Approved does not ask for or need, the same
+pass even if the code were wrong; a problem hidden instead of fixed at its cause (skipped test, ignored
+error, retry, longer timeout, hardcoded value), unless Approved allows it; extras: anything built that Approved does not ask for or need, the same
 thing built twice, or more code or guards than the job needs.
-Code that an approved item needs in order to work is not an extra, even if the plan does not name it.
+Code that an approved item needs in order to work is not an extra, even if the plan does not name it. Nor is a
+separate version the user chose to keep.
 Do not report style or naming, and do not suggest new work.
 
 For each finding give:
