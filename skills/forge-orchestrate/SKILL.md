@@ -175,6 +175,8 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Also used in: [each other place: shared or copied]. "go" changes [which]; [which] stay as they are. [Not checked: what]
               Do you want all, only this one, or some?
+Assumptions: [each guess from 0c, one line each]
+Not doing: [what is left out on purpose]
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
 Models: [big job only: leads by [LEAD, and its effort];] built, tried and docs refreshed by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
@@ -185,7 +187,8 @@ Nothing has been changed yet. Reply "go" to build this, or tell me what to chang
 Check question: [one question that shows whether the riskiest part was understood]
 ```
 
-**Always include the `Try it:`, `Models:` and `Agents:` lines**, in any plan format. Fill the first from
+**Always include the `Try it:`, `Models:` and `Agents:` lines**, in any plan format, and `Assumptions:` and
+`Not doing:` when they have something in them. Fill the first from
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
 [`references/branch-review.md`](references/branch-review.md). **The user picks the models**, so ask with the
 plan, in the same stop. Do not ask again about one they already named.
@@ -317,7 +320,8 @@ Skip under `[NO_COMMIT]`.
 ## PHASE 3: Prepare each worker's brief
 
 A worker sees only its brief, never this session. Build it from the subtask's goal, success
-criterion, files and the `Also used in:` answer (which places change, which stay as they are), then:
+criterion, files, the plan's risks that touch it, and the `Also used in:` answer (which places change, which
+stay as they are), then:
 
 **Doc paths, not doc text.** List `doc/*.md` once per run, from the file system rather than git, and
 name only files that exist. With no `doc/`, skip this and drop the `FIRST` block below.

@@ -101,6 +101,8 @@ If it fails, stop and report BLOCKED: you are missing the shared parts.
 
 Same thing in other places, as the user chose: [what changes, what stays as it is, or "nothing"]
 
+Risks in your area, from the plan: [one per line, or "none"]
+
 Your subtasks:
 1. [goal]
    done when: [criterion]   files: [paths]   after: none
