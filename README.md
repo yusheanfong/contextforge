@@ -37,7 +37,7 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
 1. **Plan.** You get what will change and why, in plain words, with the risks and real options when there are
    any. It suggests a model for each role and asks which you want. Nothing is touched until you approve.
    If what you want to change is also used elsewhere, such as one icon on five pages, it asks: all, only this
-   one, or some?
+   one, or some? The approved plan is saved, so a long or paused run keeps to what you agreed.
 2. **Build.** Claude workers build each part on a new branch, test first. Independent parts run side by
    side in separate checkouts.
 3. **Check.** Lint, tests and a secret scan, for every part. Parts that are risky to get wrong, such as
@@ -48,7 +48,8 @@ name in front (`/contextforge:forge-orchestrate`). Asking in plain words works t
    it with proof, the reviewer rechecks the rejections once, and whatever is still disputed comes to you.
 6. **Docs.** The docs and diagram are updated to match. If a doc says one thing and the code does
    another, you are asked which is right.
-7. **You merge.** `/forge-merge` lands it locally, then asks about things that are easy to forget: a push, a
+7. **You merge.** The report starts by saying whether the branch is ready to merge, and what was not checked.
+   `/forge-merge` lands it locally, then asks about things that are easy to forget: a push, a
    version tag, a release page, an outdated README or repo description. At most three short questions, and
    nothing leaves your computer until you say yes.
 
