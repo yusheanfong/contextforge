@@ -177,7 +177,7 @@ Also used in: [each other place: shared or copied]. "go" changes [which]; [which
               Do you want all, only this one, or some?
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
+Models: [big job only: leads by [LEAD, and its effort];] built, tried and docs refreshed by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
         Which models do you want? "go" uses these. Available: [models]
 Agents: lean, [N] ([who]); full, [N] ([what it adds]). "go" uses lean, "go, full" the other.
 
@@ -610,7 +610,7 @@ changes what a person sees, try that action again.
    available; otherwise record `Docs: not refreshed — [reason]` and go to step 2.
 
    Get the starting commit with `git merge-base [BASE] HEAD` (under `[NO_COMMIT]`,
-   `git rev-parse HEAD`). Dispatch one `general-purpose` subagent:
+   `git rev-parse HEAD`). Dispatch one `general-purpose` subagent, with `model` and `effort` from `[WORKER]`:
 
    > Invoke the `forge-contextmap` skill (it may be listed as `contextforge:forge-contextmap`) with
    > the arguments `sync --from <sha> --no-changelog`. Do not commit. Return its DOCS, DIAGRAM and
