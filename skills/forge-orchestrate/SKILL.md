@@ -213,6 +213,12 @@ after the build that one page changed and four did not, or that all five did.
 An answer to 0b or 0c is not approval: neither showed the plan. If nobody can reply, stop with the
 plan printed. Silence is never approval.
 
+**Save the approved plan** with the Write tool after Phase 2's dirty-tree check, as it was shown, with the answers given with the "go", in
+`doc/proof/[branch name without slashes]/plan.md`. No `doc/` → a temporary folder; check only →
+`[SCRATCH]/plan.md`; plan mode → the plan file it already wrote. Add each change agreed later before going
+on. For 5f and after any pause, read the plan from this file, not from memory. It is a record, never an
+approval: a rerun adds its own plan below the earlier one, after its own "go".
+
 **If the plan breaks later** — it needs a file or an approach the user did not approve — stop,
 explain, and agree the change before going on.
 
@@ -419,12 +425,12 @@ If a worker reports:
 
 - **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
 - **NEEDS_DECISION** → ask the user, with the places or the workaround and your recommendation. Add the answer
-  to the approved plan, so the reviewers see it, then resume the worker.
+  to the saved plan (1c), so the reviewers see it, then resume the worker.
 - **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
   back to the user. Never retry unchanged.
 
 **An agent stopped by a usage limit** → every agent shares that limit, so start nothing until it resets. Tell
-the user when that is and what is finished. Afterwards, look at what was saved first: commits, uncommitted
+the user when that is, what is finished, and where the plan is saved. Afterwards, look at what was saved first: the plan (1c), commits, uncommitted
 edits, findings files. Continue only what is missing, in the same agent if it still answers, otherwise in a
 new one that gets what was saved. Never start the whole job again.
 

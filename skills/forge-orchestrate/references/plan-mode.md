@@ -81,4 +81,4 @@ line each under *Decisions I made for you*.
 
 ## On approval
 
-ExitPlanMode was the 1c approval, so do not stop there again. Go to Phase 2.
+ExitPlanMode was the 1c approval, so do not stop there again. The plan file is the saved plan: do not copy it. Go to Phase 2.

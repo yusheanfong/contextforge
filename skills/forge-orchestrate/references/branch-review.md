@@ -54,6 +54,7 @@ Note `git rev-parse HEAD`, `git status --porcelain` and `git diff HEAD | git has
 
 Send this brief. **Do not include your own opinion, the 5b verdicts, or findings already rejected**: a
 reviewer told what to think agrees.
+Open the saved plan file (1c) now and copy `Approved` and `Not doing` from it, not from memory.
 
 ```
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not

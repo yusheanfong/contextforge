@@ -143,7 +143,7 @@ QUESTION:  [only for NEEDS_DECISION or BLOCKED: what, the options, your recommen
 
 ## L5. While they work
 
-- **NEEDS_DECISION** → ask the user, naming the area, then send the answer to the same lead:
+- **NEEDS_DECISION** → ask the user, naming the area, add the answer to the saved plan, then send it to the same lead:
   `t3_thread_send` with its `childThreadId`, or `SendMessage` with its agent ID. Other leads keep going.
   If the answer changes something in another area, send it to that area's lead too. Already joined → build it on
   `[BRANCH]` as its own subtask.
