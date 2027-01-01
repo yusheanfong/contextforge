@@ -377,9 +377,12 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Fix the cause, never hide the problem: no skipped test, ignored error, retry, longer timeout or hardcoded
   value to get past a failure. Only a workaround works, or the real fix is much bigger than this subtask →
   stop and report NEEDS_DECISION.
+- Change an existing test only when the approved behaviour changes it. Never loosen or delete one to make
+  the code pass.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
-- Return: files changed, a short summary, the line that shows the test failing first, the passing totals, and
+- Return: files changed, a short summary, the line that shows the test failing first, the passing totals, each
+  existing test you changed (`path — what — why`, or "none"), and
   NOTES: `path — name — why it is this way`, one per line, or "none". Only what would surprise the
   next reader.
 
@@ -520,7 +523,8 @@ places or a workaround, the `MUST CHECK` questions, the diff command, the no-dif
 1. **Spec** — does the diff do exactly what was asked, nothing missing, nothing extra? With a
    `Builds: Fn`, read `doc/prd.md` and check against it. From a diagnosis, check against its §7.
    (Doc paths in this brief are absolute too.)
-2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
+2. **Quality** — is it well built? Would each new test fail without the change? Was an existing test loosened
+   or deleted when the approved behaviour did not need it? That is a failure. Does the diff add a
    comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
    A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
    Does the diff hide a problem (skipped test, ignored error, retry, longer timeout, hardcoded value)
