@@ -662,7 +662,8 @@ changes what a person sees, try that action again.
 7. **Report** what this session observed:
 
    ```
-   ✅ /forge-orchestrate complete — [TASK]
+   /forge-orchestrate — [TASK]
+   Ready to merge: [yes / yes, but not checked: what / not yet — why]
 
    Branch:  [BRANCH]
    Commits: [sha] — [summary], one per line
@@ -687,11 +688,17 @@ changes what a person sees, try that action again.
 
    Suggested check: [the repeated mistake, and what would catch it — leave out if none]
 
-   Next: review the branch, then run /forge-merge to land it.
+   Next: [yes: review the branch, then run /forge-merge to land it / otherwise: what has to happen first]
    ```
 
    From a diagnosis, add `Fixes: doc/diagnosis-<slug>.md`. Under `[NO_COMMIT]`, replace the branch and
-   commits with `Mode: --no-commit — changes left in your working tree`.
+   commits with `Mode: --no-commit — changes left in your working tree`, and say `Ready to commit`.
+
+   **Ready to merge** is this session's call, from the lines under it, never a reviewer's. `not yet` when a
+   check failed or found something, `Tried it` is BROKEN, or a finding, mismatch or secret waits for the user. `yes, but not
+   checked` when tests are unverified, the final review was not done or skipped, or `Tried it` is NOT TRIED
+   for any reason but "nothing a person can run changed". `yes` only when everything ran and passed. A check skipped because the project has no tool for it,
+   and the `Docs` and `Diagram` lines, do not change it.
 
 ---
 
