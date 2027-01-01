@@ -175,9 +175,11 @@ How it works: [plain words — what will change and why this way; explain a tech
 
 Also used in: [each other place: shared or copied]. "go" changes [which]; [which] stay as they are. [Not checked: what]
               Do you want all, only this one, or some?
+Assumptions: [each guess from 0c, one line each]
+Not doing: [what is left out on purpose]
 Risks: [what could go wrong, worst first]
 Try it: [what will be done in the test version, and how it is kept away from the real one / not possible — why]
-Models: [big job only: leads by [LEAD];] built by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
+Models: [big job only: leads by [LEAD, and its effort];] built, tried and docs refreshed by [WORKER, and its effort]; checked by [CHECKER]; final review by [REVIEWER, and its effort] ([not a Claude model: sends this branch's code to <company>])
         Which models do you want? "go" uses these. Available: [models]
 Agents: lean, [N] ([who]); full, [N] ([what it adds]). "go" uses lean, "go, full" the other.
 
@@ -185,7 +187,8 @@ Nothing has been changed yet. Reply "go" to build this, or tell me what to chang
 Check question: [one question that shows whether the riskiest part was understood]
 ```
 
-**Always include the `Try it:`, `Models:` and `Agents:` lines**, in any plan format. Fill the first from
+**Always include the `Try it:`, `Models:` and `Agents:` lines**, in any plan format, and `Assumptions:` and
+`Not doing:` when they have something in them. Fill the first from
 [`references/try-the-app.md`](references/try-the-app.md). For the second, read *Which models exist* in
 [`references/branch-review.md`](references/branch-review.md). **The user picks the models**, so ask with the
 plan, in the same stop. Do not ask again about one they already named.
@@ -212,6 +215,12 @@ after the build that one page changed and four did not, or that all five did.
 
 An answer to 0b or 0c is not approval: neither showed the plan. If nobody can reply, stop with the
 plan printed. Silence is never approval.
+
+**Save the approved plan** with the Write tool after Phase 2's dirty-tree check, as it was shown, with the answers given with the "go", in
+`doc/proof/[branch name without slashes]/plan.md`. No `doc/` → a temporary folder; check only →
+`[SCRATCH]/plan.md`; plan mode → the plan file it already wrote. Add each change agreed later before going
+on. For 5f and after any pause, read the plan from this file, not from memory. It is a record, never an
+approval: a rerun adds its own plan below the earlier one, after its own "go".
 
 **If the plan breaks later** — it needs a file or an approach the user did not approve — stop,
 explain, and agree the change before going on.
@@ -311,7 +320,8 @@ Skip under `[NO_COMMIT]`.
 ## PHASE 3: Prepare each worker's brief
 
 A worker sees only its brief, never this session. Build it from the subtask's goal, success
-criterion, files and the `Also used in:` answer (which places change, which stay as they are), then:
+criterion, files, the plan's risks that touch it, and the `Also used in:` answer (which places change, which
+stay as they are), then:
 
 **Doc paths, not doc text.** List `doc/*.md` once per run, from the file system rather than git, and
 name only files that exist. With no `doc/`, skip this and drop the `FIRST` block below.
@@ -371,9 +381,12 @@ Read the PRD only if this subtask names a `Builds: Fn` reference above.
 - Fix the cause, never hide the problem: no skipped test, ignored error, retry, longer timeout or hardcoded
   value to get past a failure. Only a workaround works, or the real fix is much bigger than this subtask →
   stop and report NEEDS_DECISION.
+- Change an existing test only when the approved behaviour changes it. Never loosen or delete one to make
+  the code pass.
 - Do NOT git commit and do NOT touch unrelated code.
 - If you lack context to proceed, stop and report NEEDS_CONTEXT with what's missing.
-- Return: files changed, a short summary, the line that shows the test failing first, the passing totals, and
+- Return: files changed, a short summary, the line that shows the test failing first, the passing totals, each
+  existing test you changed (`path — what — why`, or "none"), and
   NOTES: `path — name — why it is this way`, one per line, or "none". Only what would surprise the
   next reader.
 
@@ -419,12 +432,12 @@ If a worker reports:
 
 - **NEEDS_CONTEXT** → supply it and resume. If it needs permission for a protected file, ask the user.
 - **NEEDS_DECISION** → ask the user, with the places or the workaround and your recommendation. Add the answer
-  to the approved plan, so the reviewers see it, then resume the worker.
+  to the saved plan (1c), so the reviewers see it, then resume the worker.
 - **BLOCKED** → more context, a stronger model, or a smaller split. If the plan itself is wrong, go
   back to the user. Never retry unchanged.
 
 **An agent stopped by a usage limit** → every agent shares that limit, so start nothing until it resets. Tell
-the user when that is and what is finished. Afterwards, look at what was saved first: commits, uncommitted
+the user when that is, what is finished, and where the plan is saved. Afterwards, look at what was saved first: the plan (1c), commits, uncommitted
 edits, findings files. Continue only what is missing, in the same agent if it still answers, otherwise in a
 new one that gets what was saved. Never start the whole job again.
 
@@ -482,6 +495,10 @@ the project to a new temporary folder and use absolute paths there. A copied wor
 storage with the real project, so in a copy never run a git command that writes (`stash`, `checkout`,
 `restore`, `reset`, `commit`): get old code with `git show <commit>:<path>` and write it to the copy's file.
 
+**Check that it changed nothing.** Before it starts, note `git rev-parse HEAD`, `git status --porcelain` and
+`git diff HEAD | git hash-object --stdin` in the checkout it reviews. Run them again when it returns. A
+difference → stop and show the user.
+
 **Tell it what to check.** You planned this work, so you know where it can go wrong. Write up to 5 `MUST CHECK`
 questions, each with its path: where parts meet, the edge cases, what the plan called a risk, what a worker was
 unsure of. Ask, never say what you expect: a reviewer told that something is fine agrees. It answers each one,
@@ -514,7 +531,8 @@ places or a workaround, the `MUST CHECK` questions, the diff command, the no-dif
 1. **Spec** — does the diff do exactly what was asked, nothing missing, nothing extra? With a
    `Builds: Fn`, read `doc/prd.md` and check against it. From a diagnosis, check against its §7.
    (Doc paths in this brief are absolute too.)
-2. **Quality** — is it well built? Would each new test fail without the change? Does the diff add a
+2. **Quality** — is it well built? Would each new test fail without the change? Was an existing test loosened
+   or deleted when the approved behaviour did not need it? That is a failure. Does the diff add a
    comment or docstring that no tool needs? That is a failure: the reason belongs in the notes.
    A missing test is a failure only for behaviour, data, money or safety, never for how a screen looks.
    Does the diff hide a problem (skipped test, ignored error, retry, longer timeout, hardcoded value)
@@ -604,7 +622,7 @@ changes what a person sees, try that action again.
    available; otherwise record `Docs: not refreshed — [reason]` and go to step 2.
 
    Get the starting commit with `git merge-base [BASE] HEAD` (under `[NO_COMMIT]`,
-   `git rev-parse HEAD`). Dispatch one `general-purpose` subagent:
+   `git rev-parse HEAD`). Dispatch one `general-purpose` subagent, with `model` and `effort` from `[WORKER]`:
 
    > Invoke the `forge-contextmap` skill (it may be listed as `contextforge:forge-contextmap`) with
    > the arguments `sync --from <sha> --no-changelog`. Do not commit. Return its DOCS, DIAGRAM and
@@ -656,7 +674,8 @@ changes what a person sees, try that action again.
 7. **Report** what this session observed:
 
    ```
-   ✅ /forge-orchestrate complete — [TASK]
+   /forge-orchestrate — [TASK]
+   Ready to merge: [yes / yes, but not checked: what / not yet — why]
 
    Branch:  [BRANCH]
    Commits: [sha] — [summary], one per line
@@ -681,11 +700,17 @@ changes what a person sees, try that action again.
 
    Suggested check: [the repeated mistake, and what would catch it — leave out if none]
 
-   Next: review the branch, then run /forge-merge to land it.
+   Next: [yes: review the branch, then run /forge-merge to land it / otherwise: what has to happen first]
    ```
 
    From a diagnosis, add `Fixes: doc/diagnosis-<slug>.md`. Under `[NO_COMMIT]`, replace the branch and
-   commits with `Mode: --no-commit — changes left in your working tree`.
+   commits with `Mode: --no-commit — changes left in your working tree`, and say `Ready to commit`.
+
+   **Ready to merge** is this session's call, from the lines under it, never a reviewer's. `not yet` when a
+   check failed or found something, `Tried it` is BROKEN, or a finding, mismatch or secret waits for the user. `yes, but not
+   checked` when tests are unverified, the final review was not done or skipped, or `Tried it` is NOT TRIED
+   for any reason but "nothing a person can run changed". `yes` only when everything ran and passed. A check skipped because the project has no tool for it,
+   and the `Docs` and `Diagram` lines, do not change it.
 
 ---
 

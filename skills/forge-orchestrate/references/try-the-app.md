@@ -41,7 +41,8 @@ from the settings that are really in use, that the data and services are the tes
 
 ## T2. Use it
 
-Dispatch one fresh `general-purpose` subagent, not the one that built the feature. Give it the goal, the
+Dispatch one fresh `general-purpose` subagent, not the one that built the feature, with `model` and `effort`
+from `[WORKER]`. Give it the goal, the
 success criteria, the approved `Also used in:` line if there is one, `doc/how-to-check.md`, the T1 result, and these rules:
 
 ```
@@ -61,6 +62,10 @@ reason | proof file or output. Report only what you saw. "It should work" is NOT
 
 Use what this session has: the command line, web requests, a browser tool, a phone simulator. No way to
 operate the app here → `NOT TRIED — [what is missing]`. Do not install anything to get one.
+
+Before it starts, note `git rev-parse HEAD`, `git status --porcelain` and `git diff HEAD | git hash-object
+--stdin`, and run them again when it returns. New files in `doc/proof/` do not count. A difference → stop and
+show the user.
 
 Open each screenshot yourself before believing it.
 

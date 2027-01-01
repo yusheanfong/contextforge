@@ -54,6 +54,7 @@ Note `git rev-parse HEAD`, `git status --porcelain` and `git diff HEAD | git has
 
 Send this brief. **Do not include your own opinion, the 5b verdicts, or findings already rejected**: a
 reviewer told what to think agrees.
+Open the saved plan file (1c) now and copy `Approved` and `Not doing` from it, not from memory.
 
 ```
 Review this branch. You are read-only: do not edit, create or delete files, do not commit, and do not
@@ -72,7 +73,8 @@ Diff: [the diff, or for one too large to paste, the exact git diff command to ru
 
 Look for: behaviour that does not meet the goal; bugs; parts that disagree with each other; missing
 error handling at the edges (user input, files, network); data loss; security holes; tests that would
-pass even if the code were wrong; a problem hidden instead of fixed at its cause (skipped test, ignored
+pass even if the code were wrong; an existing test loosened or deleted to make the branch pass; a problem
+hidden instead of fixed at its cause (skipped test, ignored
 error, retry, longer timeout, hardcoded value), unless Approved allows it; extras: anything built that Approved does not ask for or need, the same
 thing built twice, or more code or guards than the job needs.
 Code that an approved item needs in order to work is not an extra, even if the plan does not name it. Nor is a

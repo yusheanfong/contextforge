@@ -57,12 +57,12 @@ cannot overwrite each other.
 
 **In T3 Code** (a `delegate_task` tool exists; it may load late, so try it by name once): each lead is its
 own thread, which the user can open to see its agents. Call `delegate_task` with `isolation` `worktree`,
-`mode` `async`, a `title` of `Lead: [area]`, and the lead model from the plan. T3 Code makes the worktree
+`mode` `async`, a `title` of `Lead: [area]`, and the lead model and its effort from the plan. T3 Code makes the worktree
 from this checkout's current commit, so `[BRANCH]` must be checked out here. Do not make one yourself.
 Keep the `taskId` and `childThreadId`. Then end your turn: a finished lead wakes this session.
 
 **Anywhere else**, or if that call is refused: make one worktree per lead, then start each lead with the
-Agent tool, `subagent_type` `general-purpose` and the lead model from the plan. Keep its agent ID.
+Agent tool, `subagent_type` `general-purpose`, and the lead model and its effort from the plan. Keep its agent ID.
 
 ```bash
 git worktree add ../<repo>-<area> -b [BRANCH]-<area> [BRANCH]
@@ -100,6 +100,8 @@ First run: git merge-base --is-ancestor [START] HEAD
 If it fails, stop and report BLOCKED: you are missing the shared parts.
 
 Same thing in other places, as the user chose: [what changes, what stays as it is, or "nothing"]
+
+Risks in your area, from the plan: [one per line, or "none"]
 
 Your subtasks:
 1. [goal]
@@ -143,7 +145,7 @@ QUESTION:  [only for NEEDS_DECISION or BLOCKED: what, the options, your recommen
 
 ## L5. While they work
 
-- **NEEDS_DECISION** → ask the user, naming the area, then send the answer to the same lead:
+- **NEEDS_DECISION** → ask the user, naming the area, add the answer to the saved plan, then send it to the same lead:
   `t3_thread_send` with its `childThreadId`, or `SendMessage` with its agent ID. Other leads keep going.
   If the answer changes something in another area, send it to that area's lead too. Already joined → build it on
   `[BRANCH]` as its own subtask.
