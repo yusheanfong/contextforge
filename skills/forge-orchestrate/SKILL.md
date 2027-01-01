@@ -491,6 +491,10 @@ the project to a new temporary folder and use absolute paths there. A copied wor
 storage with the real project, so in a copy never run a git command that writes (`stash`, `checkout`,
 `restore`, `reset`, `commit`): get old code with `git show <commit>:<path>` and write it to the copy's file.
 
+**Check that it changed nothing.** Before it starts, note `git rev-parse HEAD`, `git status --porcelain` and
+`git diff HEAD | git hash-object --stdin` in the checkout it reviews. Run them again when it returns. A
+difference → stop and show the user.
+
 **Tell it what to check.** You planned this work, so you know where it can go wrong. Write up to 5 `MUST CHECK`
 questions, each with its path: where parts meet, the edge cases, what the plan called a risk, what a worker was
 unsure of. Ask, never say what you expect: a reviewer told that something is fine agrees. It answers each one,
